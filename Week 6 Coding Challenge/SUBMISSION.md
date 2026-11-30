@@ -7,7 +7,8 @@
 1. GitHub repository: https://github.com/ValeriyaMetla/AI-Development-Residency
 2. Security folder (both deliverables): https://github.com/ValeriyaMetla/AI-Development-Residency/tree/main/security
 3. Research report: [security/service-layer-research-report.md](https://github.com/ValeriyaMetla/AI-Development-Residency/blob/main/security/service-layer-research-report.md) · slide deck: [security/Securing the Service Layer PPT.pptx](https://github.com/ValeriyaMetla/AI-Development-Residency/blob/main/security/Securing%20the%20Service%20Layer%20PPT.pptx)
-4. PenTest report: [security/pentest-report.md](https://github.com/ValeriyaMetla/AI-Development-Residency/blob/main/security/pentest-report.md) · evidence: [security/pentest-evidence/](https://github.com/ValeriyaMetla/AI-Development-Residency/tree/main/security/pentest-evidence)
+4. Week 6 Coding Challenge - Security Test a Code Base: https://app.notion.com/p/Week-6-Coding-Challenge-Security-Test-a-Code-Base-41e975c3b950806198d2e9892d0e844c?source=copy_link
+5. PenTest report: [security/pentest-report.md](https://github.com/ValeriyaMetla/AI-Development-Residency/blob/main/security/pentest-report.md) · evidence: [security/pentest-evidence/](https://github.com/ValeriyaMetla/AI-Development-Residency/tree/main/security/pentest-evidence)
 
 ## What I Did
 
