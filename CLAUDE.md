@@ -127,6 +127,11 @@ working, not optional suggestions.
 - **ai-evaluation** — Apply when evaluating, measuring, or tuning the quality of an LLM or
   agent's OUTPUTS: eval sets, rubrics, LLM-as-judge, groundedness/faithfulness, accuracy,
   regression checks for prompts/agents, or RAG answer quality. (Anthropic eval guidance + LLM-as-judge + RAGAS)
+- **agent-app-design** — Apply when designing or planning any AI-powered feature — a chatbot, AI
+  assistant, conversational or multi-turn Skill, agent, or chain of model calls — or deciding whether
+  it should be an agent at all, which model to use, or whether to add an AI gateway: the
+  agent-or-plain-code test, the model decides the work while code and people decide safety, and
+  model + effort + cost chosen up front. (Week 7 lecture + Anthropic "Building effective agents")
 
 ## The product-spec pipeline (dependency order — run iteratively, not waterfall)
 

@@ -154,6 +154,7 @@ flowchart TD
     SE["skill-evaluation · ② AI Dev<br/>oversight — audits every skill"]
     SA["skill-authoring · ② AI Dev<br/>shapes HOW a skill is built ✅"]
     AIE["ai-evaluation · ② AI Dev<br/>evaluates AI outputs ✅"]
+    AAD["agent-app-design · ② AI Dev<br/>agent or plain code? ✅"]
 
     subgraph C1["① Product & Planning — the specialist pipeline"]
       direction LR
@@ -174,7 +175,7 @@ flowchart TD
       RAI["responsible-ai · ② AI Dev<br/>any AI feature ✅"]
     end
 
-    AID["② AI Development — planned<br/>prompt-engineering · agentic-workflow-design · rag-retrieval"]
+    AID["② AI Development — planned<br/>prompt-engineering · rag-retrieval"]
     C6["⑥ Delivery & Integration — planned (W3–8)<br/>deployment · git-workflow · api-integration · seo-aeo"]
 
     SE -. oversees .-> C1
@@ -183,6 +184,7 @@ flowchart TD
     SE -. seats .-> AID
     SA -. pairs with .- SE
     RAI -. defers measurement to .-> AIE
+    AAD -. hands evals to .-> AIE
 
     classDef strat fill:#E1F5EE,stroke:#0F6E56,color:#04342C;
     classDef build fill:#FAECE7,stroke:#993C1D,color:#4A1B0C;
@@ -191,7 +193,7 @@ flowchart TD
     classDef plan fill:#F5F5F3,stroke:#9A9A95,color:#55554F;
     class PF,MVP,PS,TP,BD,RP,AS,MA,CA,POS,PD strat;
     class UX,A11Y,DOC build;
-    class SEC,TCR,JA,RAI,AIE gate;
+    class SEC,TCR,JA,RAI,AIE,AAD gate;
     class SE,SA over;
     class AID,C6 plan;
 ```
@@ -203,13 +205,13 @@ flowchart TD
 | Category | Skills | Built |
 |---|---|---|
 | 1. Product & Planning | problem-framing ✅ · mvp-scoping ✅ · product-specs ✅ · technical-planning ✅ · rapid-prototyping ✅ · backlog-decomposition ✅ · audience-segmentation ✅ · market-analysis ✅ · competitive-analysis ✅ · positioning ✅ · pitch-deck ✅ | 11 / 11 |
-| 2. AI Development | skill-authoring ✅ · skill-evaluation ✅ · responsible-ai ✅ · ai-evaluation ✅ · prompt-engineering ⬜ · agentic-workflow-design ⬜ · rag-retrieval ⬜ | 4 / 7 |
+| 2. AI Development | skill-authoring ✅ · skill-evaluation ✅ · responsible-ai ✅ · ai-evaluation ✅ · agent-app-design ✅ · prompt-engineering ⬜ · rag-retrieval ⬜ | 5 / 7 |
 | 3. Design & Experience | ux-usability ✅ · accessibility ✅ | 2 / 2 |
 | 4. Code Craft | documentation ✅ · judge-arch ✅ · clean-code ⬜ · error-handling-logging ⬜ | 2 / 4 |
 | 5. Security & Testing | secure-coding ✅ · testing-code-review ✅ · ci-cd-pipeline ✅ · security-testing ✅ | 4 / 4 |
 | 6. Delivery & Integration | deployment ⬜ · git-workflow ⬜ · api-integration ⬜ · seo-aeo ⬜ | 0 / 4 |
 
-**Total: 23 built · 9 planned**
+**Total: 24 built · 8 planned**
 
 ---
 
@@ -220,7 +222,7 @@ flowchart TD
 | W1 | Oct 19 | GitHub + Skills | the 6 built skills ✅ |
 | W2 | Oct 26 | Product Specifications | `problem-framing` ✅ · `mvp-scoping` ✅ · `product-specs` ✅ · `technical-planning` ✅ · `backlog-decomposition` ✅ · `audience-segmentation` ✅ · `market-analysis` ✅ · `competitive-analysis` ✅ · `positioning` ✅ · `pitch-deck` ✅ |
 | W3 | Nov 2 | Host a Web App | `rapid-prototyping` ✅ · `deployment` ⬜ · `git-workflow` ⬜ |
-| W4 | Nov 9 | AI Chatbot (career coach) | `prompt-engineering` ⬜ · `agentic-workflow-design` ⬜ · `ai-evaluation` ✅ · `responsible-ai` ✅ |
+| W4 | Nov 9 | AI Chatbot (career coach) | `prompt-engineering` ⬜ · `agent-app-design` ✅ *(built Week 7)* · `ai-evaluation` ✅ · `responsible-ai` ✅ |
 | W5 | Nov 16 | PenTest a Codebase | `secure-coding` ✅ · `security-testing` ✅ |
 | W6 | Nov 30 | PWA + Microservices | `technical-planning` ✅ · `clean-code` ⬜ · `error-handling-logging` ⬜ |
 | W7 | Dec 14 | Integrate Apps | `api-integration` ⬜ |
@@ -258,7 +260,7 @@ The *what & why*: problem-first PRDs, testable user-story requirements, success 
 *Grounded in: ADRs (Michael Nygard) + YAGNI + agile build-plan (non-functional before functional) + BDD + INVEST · [`SKILL.md`](../.claude/skills/technical-planning/SKILL.md)*
 
 
-The *how*, end to end: the simplest stack that fits + ADRs that record all consequences; the **build plan** — sequence the build non-functional-before-functional (tooling → data → architecture → security → DevOps → QA → features) with a dependency spine and a walking skeleton; and the **delivery specs** — non-functional requirements ("shall" + binary pass/fail verification) and task-level technical requirements (acceptance + BDD + API/data-flow + UI). Plans what [[product-specs]] defined; hands the work breakdown to [[backlog-decomposition]].
+The *how*, end to end: the simplest stack that fits + ADRs that record all consequences; the **build plan** — sequence the build non-functional-before-functional (tooling → data → architecture → security → DevOps → QA → features) with a dependency spine and a walking skeleton; and the **delivery specs** — non-functional requirements ("shall" + binary pass/fail verification) and task-level technical requirements (acceptance + BDD + API/data-flow + UI). Plans what [[product-specs]] defined; hands the work breakdown to [[backlog-decomposition]]; takes the agent-or-code and model choice from [[agent-app-design]] and records it as an ADR.
 
 ### rapid-prototyping ✅
 *Grounded in: Throwaway prototyping (Brooks, McConnell) + Wizard-of-Oz for AI + startup prototyping-speed study · [`SKILL.md`](../.claude/skills/rapid-prototyping/SKILL.md)*
@@ -323,10 +325,11 @@ Intended scope: writing effective prompts for the Claude API — clear role/task
 output format, few-shot examples, constraints, and testing across inputs.
 *Likely grounded in: Anthropic prompt engineering guidance.*
 
-### agentic-workflow-design ⬜ *(planned — Week 4)*
-Intended scope: designing multi-step agent loops (plan → retrieve → draft → self-critique
-→ revise), tool use, and guardrails.
-*Likely grounded in: agent design patterns + Anthropic agent guidance.*
+### agent-app-design ✅
+*Grounded in: Week 7 lecture — AI Agent Based App Experiences ([`week-7-ai-agent-experiences.md`](reference/week-7-ai-agent-experiences.md)) · Anthropic "Building effective agents" (Dec 2024) · Studio ADRs 0003/0010/0014/0030 · [`SKILL.md`](../.claude/skills/agent-app-design/SKILL.md)*
+
+
+Decides whether an AI feature should be an agent at all, before design starts: read the Week 7 reference and treat its Part C items as candidates, not decisions; run the lecture's Step 2 **agent-or-plain-code test** out loud, part by part — a known, fixed sequence is a coded **workflow**, not an agent; **the model decides the work, code and people decide safety** (verdicts, tiers, rule-checks, sending); and name the **model, effort, caching, and calls-per-action up front**, adding a gateway only when mixing providers. Replaces the planned `agentic-workflow-design` slot, renamed because the lecture says a fixed sequence of steps (a workflow) is exactly what *not* to build an agent for. Starts from [[problem-framing]] when the problem is unclear; hands evals to [[ai-evaluation]], ethics and human-in-the-loop to [[responsible-ai]], injection to [[secure-coding]], chat UI to [[ux-usability]], the ADR to [[technical-planning]], and diff review to [[judge-arch]].
 
 ### rag-retrieval ⬜ *(planned — around Week 4)*
 Intended scope: retrieval-augmented generation — chunking, embeddings, grounding answers
@@ -343,7 +346,7 @@ Measures whether an LLM's/agent's **outputs** are good (the non-deterministic co
 *Grounded in: NIST AI RMF (+ GenAI Profile) · OECD AI Principles · UNESCO Ethics of AI · EU AI Act · ISO/IEC 42001/23894 · Fairness and ML · Microsoft HAX / Google PAIR · [`SKILL.md`](../.claude/skills/responsible-ai/SKILL.md)*
 
 
-The responsible-AI gate for any AI-powered feature, organized by NIST's Govern/Map/Measure/Manage: name an accountable human + record costly choices as ADRs; map stakes + prohibited uses (**no scoring/ranking people**); disclose AI involvement; design against fabrication; check bias on real/edge inputs; govern the data sent to a model; keep a **human in the loop** for consequential decisions; log + monitor with an off switch. The accountable owner of the "provenance / trust / guardrails" concern other skills only *name*. Consults [[secure-coding]] (data protection + prompt-injection defenses), [[ai-evaluation]] (output measurement), [[judge-arch]] (guardrail placement), [[accessibility]] (UI access), and [[technical-planning]] (requirements → NFRs/ADRs).
+The responsible-AI gate for any AI-powered feature, organized by NIST's Govern/Map/Measure/Manage: name an accountable human + record costly choices as ADRs; map stakes + prohibited uses (**no scoring/ranking people**); disclose AI involvement; design against fabrication; check bias on real/edge inputs; govern the data sent to a model; keep a **human in the loop** for consequential decisions; log + monitor with an off switch. The accountable owner of the "provenance / trust / guardrails" concern other skills only *name*. Consults [[secure-coding]] (data protection + prompt-injection defenses), [[ai-evaluation]] (output measurement), [[judge-arch]] (guardrail placement), [[accessibility]] (UI access), [[agent-app-design]] (whether it should be an agent, and its model), and [[technical-planning]] (requirements → NFRs/ADRs).
 
 ---
 
