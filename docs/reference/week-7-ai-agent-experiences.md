@@ -6,16 +6,20 @@
 > method). It is *not* a rule set — anything we decide to *adopt* graduates to an ADR, a skill, or
 > [`BUILD-RULEBOOK.md`](../BUILD-RULEBOOK.md).
 >
-> **Source.** Captured 2026-11-30 from screenshots of the Week 7 Figma lecture board, provided by Val.
+> **Sources.** (1) Screenshots of the Week 7 Figma lecture board, provided by Val (2026-11-30).
+> (2) NotebookLM summaries for the class, pasted by Val. (3) Outside sources we read to check the first
+> two (2026-12-01). [Part D](#part-d--sources-and-differences) says how far to trust each.
 > Internal reference only.
 >
 > **How to read it.**
 > - **Organised around the lecture's own 9 steps** ("How to Make an Agent-Based App"). General slides
->   come first (Part A), each step's slides are grouped under that step (Part B), and our notes come
->   last (Part C). The original board order is kept in the [Capture log](#capture-log).
-> - **Quotation marks / "board text" = the board's words.** Obvious typos were tidied; wording is
->   otherwise unchanged. Anything marked *(our note)* or *(our description)* is our synthesis, not the
->   lecture.
+>   come first (Part A), each step's material is grouped under that step (Part B), our notes are in
+>   Part C, and sources and differences are in Part D. The original board order is in the
+>   [Capture log](#capture-log).
+> - **Who is speaking:** unlabelled quotes and "board text" = the board (obvious typos tidied) ·
+>   **NotebookLM** = the AI-generated summaries · **Outside check** = other sources, named each time ·
+>   *(our note)* / *(our description)* = our synthesis, not the lecture.
+> - **"Not captured"** = unreadable or cut off in the screenshots.
 
 ---
 
@@ -114,7 +118,7 @@ deliverables (highlighted green).
 | Software Patterns | Design Annotations | |
 | Security Protocol | Low Fidelity Prototypes | |
 | 🟩 **Data Engineering** | High Fidelity Prototypes | |
-| | Copywriting Documents *(list continues past the screenshot)* | |
+| | Copywriting Documents *(list continues; the rest is not captured)* | |
 
 *(Our notes: (1) The column names "planning" / "build work" are ours — on the board both are headed
 "DELIVERABLES IN MILESTONE." (2) **AI Agent Evals** sits under Acceptance Testing but is **not**
@@ -193,12 +197,26 @@ Illustrated with a film still of a witch sending out a flock of flying creatures
 | Chat Agent | You — give instructions and permission | An LLM app (Claude, ChatGPT) | Context |
 | Autonomous Agent | Itself — "give themselves instructions" | Its own computer (cloud or yours) | Context |
 
+> **NotebookLM adds:**
+> - **Pretend Agent** — the model "returns structured data (like JSON) back to the application to
+>   render the result".
+> - **Chat Agent** — "It maintains temporary session memory and executes instructions only when directly
+>   prompted by the user". This supports our reading of the repeated subtitle above.
+> - **Autonomous Agent** — "It plans tasks, uses tools, evaluates its own progress, and makes decisions
+>   with minimal human intervention".
+
+> **Outside check** — [Anthropic, "Building effective agents"](https://www.anthropic.com/engineering/building-effective-agents)
+> splits these systems differently: **workflows** run models and tools along "predefined code paths";
+> **agents** direct their own process and tool use. Memory is one of the add-ons to a basic model call,
+> and the page doesn't say memory alone makes something an agent. *(Our note: so "agent" on this board
+> is broader than Anthropic's use. The Pretend Agent can be either one.)*
+
 ---
 
 ## A4. Here are some demos of Agent-Based Apps I have built
 
-Four agent-based apps the instructor built. Each card has a link preview on the board (URLs too small
-to read).
+Four agent-based apps the instructor built. Each card has a link preview on the board (URLs
+not captured).
 
 **Hat Check Job Decoder** — "Takes a job description, uses a closed data set, and:
 1. Determines how well the job posting matches standards
@@ -339,7 +357,22 @@ third question, "How do we know we will have succeeded?", becomes "definition of
 
 *(Our note: the first ❌'s label reads backwards — needing "the same result all of the time" is
 **deterministic**. The point seems to be: agents are **non-deterministic**, so don't use one when you
-need deterministic output.)*
+need deterministic output. The NotebookLM summary agrees: "You require exact, identical outputs every
+single time". We keep the board's wording; the instructor hasn't confirmed it.)*
+
+> **NotebookLM differs** on these lists. We follow the board:
+>
+> | Topic | Board | NotebookLM |
+> |---|---|---|
+> | Risk bar | "costly or unsafe" | "severe safety or financial risks" — a higher bar before ruling an agent out |
+> | Fixed rules | Two reasons: a formula or rules, and "a known, fixed sequence of steps (a workflow)" | Merged: "a known, fixed mathematical formula or fixed rule sequence" |
+> | Creative content | Not on the build list | Adds "generating complex creative content" |
+> | Files/images; no pre-determined rules | Both on the build list | Both missing |
+
+> **Outside check** — [Anthropic](https://www.anthropic.com/engineering/building-effective-agents)
+> agrees with the board: use the simplest solution and add complexity only when needed. Agentic systems
+> "often trade latency and cost for better task performance", and agents suit open-ended problems where
+> the steps can't be predicted or hardcoded.
 
 ---
 
@@ -411,7 +444,24 @@ the same skills as a nurse?" by hopping across that shared node — something pl
 do."
 
 A linked card: "Here's a knowledge graph I worked on for an upcoming app: The ProblemOps Agent" *(link
-too small to read)*.
+not captured)*.
+
+> **NotebookLM adds:**
+> - **Why not vectors alone** — vector databases search "based purely on semantic text similarity, which
+>   often struggles with complex, interconnected questions".
+> - **A softer claim** — multi-hop is something "plain-text vector search cannot easily perform" (the
+>   board: "can't do").
+> - **Fewer hallucinations, its reason** — the model "receives explicit, vetted facts from the graph
+>   rather than generating text from memory".
+> - **The slice** — the backend pulls out "the relevant sub-graph (nodes and edges)" and turns it into
+>   text for the prompt.
+> - **SQL** — also handles "numerical aggregations".
+
+> **Outside check** — the [GraphRAG paper](https://arxiv.org/abs/2404.16130) (abstract only) reports
+> "substantial improvements" over conventional RAG in the "comprehensiveness and diversity" of answers to
+> questions about a whole text collection. The abstract makes **no** claim about fewer hallucinations, so
+> treat that point, and the glossary's "less hallucination", as the lecture sources' claim. *(Our note:
+> the model still writes the answer, so output checks stay.)*
 
 ---
 
@@ -449,6 +499,10 @@ as the JSON File box in the next diagram.
 [week-4 §4](week-4-technical-architecture.md#4-layers-of-software-architecture). Here the **Service
 Layer** is where the model call happens.)*
 
+> **NotebookLM adds and differs:** the Service Layer also "checks user permissions". It lists four layers,
+> not five: the Data Source Layer "Manages persistent storage, databases, and structured retrieval
+> components".
+
 ### Agent-Based Apps at the Network Layers
 
 Three tiers joined by two-way arrows: **Client ↔ Web Server ↔ Database Server**. The **Database
@@ -465,7 +519,9 @@ two-way arrow.
 
 *(Our note: we read the red X as "the database is optional for the agent's data" — matching the box's
 own "may not be… But it may be." The board doesn't explain the X. Step 3's sequence adds the reason:
-the **model** never touches the database; only your backend does.)*
+the **model** never touches the database; only your backend does. The NotebookLM summary doesn't mention
+the X or a JSON file as the app's data store; it has context fetched "via SQL or vector search". The
+instructor hasn't confirmed our reading.)*
 
 ### Agent-Based Apps in Action
 
@@ -488,9 +544,35 @@ text:
 | 8 | **YOUR COMPUTER: HTTP RESPONSE** | "The browser loads the results of the function all nice and pretty, and you've got your hand off!" — the screen shows a document titled "Handoff for Atypical". |
 
 *(Our descriptions: step 2 also shows a diagram of an HTTP message's structure, credited to MDN's
-"HTTP Messages" page, and a browser dev-tools screenshot whose small caption appears to say press F12
-and open the **Network** tab to see requests and responses. Step 3 shows a "WELCOME TO THE INTERNET /
+"HTTP Messages" page, and a browser dev-tools screenshot (its small caption is not captured). Step 3 shows a "WELCOME TO THE INTERNET /
 PLEASE FOLLOW ME" meme.)*
+
+### Prompt chaining
+
+The board covers chaining in row 6 above. The NotebookLM summary expands it.
+
+> **NotebookLM — definition:** "the backend system executes a sequence of multiple LLM API calls, taking
+> the output or response generated by one prompt and passing it as the input or context into the next
+> prompt"
+
+**The steps** *(NotebookLM, condensed by us)*: (1) the person sends a message; (2) the Service Layer sends
+Prompt #1, e.g. "extracting intent or isolating raw user data"; (3) the backend extracts what it needs,
+often as JSON; (4) that result goes into Prompt #2, #3, …; (5) the server formats the last response and
+delivers it.
+
+| Why chain | NotebookLM text |
+|---|---|
+| **Avoid "Monster Prompts"** | They "frequently break, confuse criteria across dimensions, or skip instructions"; chaining "gives each step a single, highly focused task" |
+| **Save tokens** | "Passing full raw transcripts or large datasets into every single LLM call is slow and expensive"; early steps extract only what the next step needs |
+| **Mix models** | "a smaller, faster model to categorize user inputs in step 1, and a larger, high-reasoning model for complex synthesis in step 2" |
+| **Debug and evaluate** | "inspect the intermediate outputs at each link in the chain to isolate and fix specific failure modes" |
+
+> **Outside check** — [Anthropic](https://www.anthropic.com/engineering/building-effective-agents) lists
+> prompt chaining as a **workflow**, for tasks that split into "fixed subtasks". It trades latency for
+> accuracy, and code checks ("gates") can sit between steps.
+> [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html)
+> says to "treat model output as untrusted". *(Our note: so check what passes between links. Splitting a
+> prompt can save tokens, but more calls can also add cost, waiting and points of failure.)*
 
 ---
 
@@ -505,7 +587,19 @@ PLEASE FOLLOW ME" meme.)*
 
 Example providers shown as link cards: **AnythingLLM** (anythingllm.com) · **Ollama** (ollama.com) ·
 **OpenRouter** (openrouter.ai) · **LiteLLM** (litellm.ai) · **LM Studio** (lmstudio.ai) · **Free LLM
-API** *(link too small to read)*.
+API** *(link not captured)*.
+
+> **Outside check** — these are different kinds of tool, and the glossary's "hosts the models" doesn't
+> fit all of them:
+>
+> | Tool | What it is |
+> |---|---|
+> | [OpenRouter](https://openrouter.ai/docs/quickstart) | Hosted gateway: many models "through a single API endpoint" |
+> | [LiteLLM](https://docs.litellm.ai/docs/) | Open-source library and self-hosted proxy that calls other providers |
+> | [Ollama](https://ollama.com) | Runs models "locally or in the cloud" |
+> | [LM Studio](https://lmstudio.ai/docs/app) | Runs models locally |
+> | [AnythingLLM](https://docs.anythingllm.com/) | App that connects to local and cloud providers (read from its docs homepage) |
+> | Free LLM API | Not checked (link not captured) |
 
 ### Service Layer for Agent-Based Apps
 
@@ -513,6 +607,11 @@ API** *(link too small to read)*.
 > Secrets repository on Supabase."
 
 A diagram: **"Your Web Server"** → **"API Key"** (green arrow) → **"AI Gateway Provider Server"**.
+
+> **Outside check** — [Supabase's secrets page](https://supabase.com/docs/guides/functions/secrets) is about
+> secrets read by Supabase **Edge Functions**. An app server on Vercel uses
+> [Vercel environment variables](https://vercel.com/docs/environment-variables), which are "encrypted at
+> rest"; variables prefixed `NEXT_PUBLIC_` end up in the browser bundle, so never prefix a key that way.
 
 ---
 
@@ -540,6 +639,18 @@ to read reliably and rankings go stale fast. Check the live site.)*
 
 *(Our note: this slide also leads into Steps 8–9 — testing with AI behavior evaluations and refining.)*
 
+### Different models for different steps
+
+The NotebookLM example (smaller model to categorize, larger to synthesize) is under
+[Prompt chaining](#prompt-chaining).
+
+> **Outside check** — [Anthropic](https://www.anthropic.com/engineering/building-effective-agents)
+> describes **routing** the same way: easy questions to a smaller model, hard ones to a more capable one.
+> It works when the categories are distinct and the sorting is accurate.
+> [Claude prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching.md) can cut
+> the cost of text resent every turn, but a prompt below a model-specific minimum length isn't cached
+> (read from search results; check the current page when designing).
+
 ---
 
 ## Steps 7–9 — Prompts, code, evaluate, refine
@@ -551,9 +662,33 @@ The board has **no dedicated slides** for these steps beyond their titles on the
 - 8 — Test the experience yourself with AI behavior evaluations
 - 9 — Refine based on your AI evaluation
 
-The closest lecture content: "You Be the Judge" (Step 6), "chain API calls" and "Clean and sanitize"
-([Agent-Based Apps in Action](#agent-based-apps-in-action), steps 4 and 6), and the **AI Agent Evals**
-deliverable on the milestone map (A2).
+The closest board content: "You Be the Judge" (Step 6), "chain API calls" and "Clean and sanitize"
+([Agent-Based Apps in Action](#agent-based-apps-in-action), steps 6 and 4), and the **AI Agent Evals**
+deliverable on the milestone map (A2). The NotebookLM summary fills in the evals part.
+
+### Evaluating agent performance (evals)
+
+> **NotebookLM:** "Because agent outputs are stochastic, quality assurance relies on Evals—systematic
+> testing suites that measure application quality over time"
+
+| Practice | NotebookLM text |
+|---|---|
+| **Trace Logging** | "Capturing the complete sequence of user messages, tool calls, retrieved documents, and LLM outputs for a single interaction" |
+| **Error Discovery & Analysis** | "Reviewing traces to identify failure modes (such as hallucinated facts or missed tool calls)" |
+| **LLM-as-a-Judge** | "Using tightly-scoped, binary evaluator prompts (`Pass` / `Fail`) to automatically audit outputs against specific quality rubrics" |
+
+> **Outside check:**
+>
+> | Topic | [Anthropic, "Demystifying evals for AI agents"](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | [Husain & Shankar, evals FAQ](https://hamel.dev/blog/posts/evals-faq/) |
+> |---|---|---|
+> | Traces | Read transcripts from many trials to know whether graders work | A trace is the complete record from one query to the final response |
+> | Error analysis | Not a named step; turn failures into tasks | "Error analysis is the most important activity in evals"; don't write the rubric before reviewing examples |
+> | Pass/Fail | Scoring can be binary, weighted or hybrid | Binary labels first |
+> | Judges | A separate judge per dimension, calibrated with human experts | A separate judge per failure type *(from a summary of the page)*, checked against human labels |
+> | How many to start | "20-50 simple tasks drawn from real failures is a great start" | Review at least 100 traces, annotating the first 30 yourself |
+> | Multi-turn | Often needs a second model to play the user; score several dimensions | Judge the whole conversation, then find the first failure *(partly from a summary of the page)* |
+
+*(Our note: the two start numbers count different things — test tasks vs. traces read for error analysis.)*
 
 ---
 
@@ -566,19 +701,25 @@ deliverable on the milestone map (A2).
 ### Already aligned ✅
 
 - **We already build the "Pretend" Agent (A3).** The Studio is the three-kids-in-a-coat type: screens
-  + Claude called through an API + our data. It is not an autonomous agent.
+  + Claude called through an API + our data. It is not an autonomous agent, and in Anthropic's terms
+  today's Skill run is a coded workflow: code sets the order of every step.
 - **"Don't build agents for fixed rules" (Step 2) — we already apply it.** The parts with fixed rules
   are plain code, not AI:
   [ADR-0010](../adr/0010-copilot-risk-tiering.md) (Co-Pilot risk-tiering is deterministic Domain code)
   and [ADR-0014](../adr/0014-policy-rule-check.md) (policy rule-check is deterministic code, "not an
-  LLM judge"). The AI only does the open-ended drafting.
-- **"Chain API calls" (Step 4, Agents in Action step 6) — we already do.**
-  [ADR-0015](../adr/0015-self-critique-pass.md): a model-based "Challenger" pass reviews the first
-  draft and can trigger one bounded re-draft.
-- **"Clean and sanitize" before the model call (Agents in Action step 4).**
-  [ADR-0032](../adr/0032-policy-text-as-data-and-reviewed-imports.md) sends policy text to the AI as
-  marked data and flags command-like rules (our prompt-injection defence, Week 6).
-  [ADR-0030](../adr/0030-ai-requests-rate-limited-by-protected-function.md) rate-limits AI requests.
+  LLM judge"). The model drafts, critiques (ADR-0015) and explains the Co-Pilot's verdict.
+- **"Chain API calls" (Step 4, Agents in Action step 6) — we already do.** A Skill run makes two Claude
+  calls ([ADR-0015](../adr/0015-self-critique-pass.md)): the draft, then a "Challenger" call that returns
+  a verdict and, if needed, the corrected draft in the same reply. It resembles Anthropic's
+  evaluator-optimizer pattern, limited to one pass.
+- **"Clean and sanitize" before the model call (Agents in Action step 4).** The pipelines redact detected
+  personal details before text reaches Claude; in a Skill run the person can deliberately keep a category,
+  and that choice is audited. [ADR-0032](../adr/0032-policy-text-as-data-and-reviewed-imports.md) covers
+  policy text: sent to the AI as marked data, with command-like rules flagged (our prompt-injection
+  defence, Week 6).
+- **AI use is rate-limited.** [ADR-0030](../adr/0030-ai-requests-rate-limited-by-protected-function.md)
+  counts each **user action** once before any Claude call: one Co-Pilot assessment = 1, one Skill run = 1,
+  though a Skill run makes two Claude calls.
 - **"Keys stay server-side" (Step 3, Step 5).** The Claude key is read only from the server
   environment and never reaches the browser — see the header comment in
   [`studio/lib/data/claude.ts`](../../studio/lib/data/claude.ts).
@@ -588,36 +729,73 @@ deliverable on the milestone map (A2).
 ### Where we differ from the slides (deliberately) ↔
 
 - **Where the key is stored.** The slide (Step 5) says the AI provider key goes in Supabase's Secrets
-  store. Ours lives in the **server environment on Vercel**. Same goal — the key never reaches the
-  browser — different storage spot. No change needed.
-- **Which layer makes the model call.** The slide (Step 4, Software Layers) puts the model call in the
-  **Service Layer**. In our app every Claude call goes through **one Data-Source module**,
-  `studio/lib/data/claude.ts`, and the architecture check (`arch-gate`) blocks the Claude library
+  store. Ours lives in the **server environment on Vercel**, where our Claude calls run; Supabase's
+  secrets page is about its own Edge Functions. Same goal — the key never reaches the browser. No change
+  needed.
+- **Which layer makes the model call.** The slide (Step 4, Software Layers) and the NotebookLM summary put
+  the model call in the **Service Layer**. In our app every Claude call goes through **one Data-Source
+  module**, `studio/lib/data/claude.ts`, and the architecture check (`arch-gate`) blocks the Claude library
   anywhere else ([ADR-0003](../adr/0003-internal-server-layering.md) layering). Our reading: we treat
   the AI provider as an outside *data source*, like the database. **Any Week 7 ADR should restate this
   in one line**, so a future chat doesn't "fix" it to match the slide.
 - **Gateway provider (Step 5).** We call Anthropic directly, not through a multi-model gateway like
-  OpenRouter. Fine for one model; revisit only if we need to mix models.
+  OpenRouter. Using several Claude models doesn't need a gateway; revisit only if we need to mix providers.
 
 ### 🚩 Candidates for the Week 7 work (not decided)
 
-- **Chat-style Co-Pilot / multi-turn Skills.** The glossary's "Chatbot Agents" (hold a conversation,
-  remember context, call tools) is the target shape. Step 2's lists are the test: keep risk-tiering
-  and the rule-check as plain code *outside* the chat; let the chat handle the messy, open-ended part.
-- **More messages = more to check.** A chat sends many more user messages to Claude, so "Clean and
-  sanitize" (ADR-0032) and the rate limit (ADR-0030) need to cover every turn, not just one request.
-- **Skill library as files.** The "JSON File (on the web server), NOT SQL Data!" note (Step 4) backs
-  keeping skill definitions as files rather than database rows.
-- **Data for the agent (Step 3).** Today we pass org policy text straight into the prompt — closest to
-  the board's "Closed RAG" idea. Vectors or a knowledge graph are **not** needed yet (YAGNI); note it
-  only if retrieval becomes a real problem.
-- **Evaluation from the start (Steps 8–9, "You Be the Judge").** The board leaves these steps empty;
-  the [`ai-evaluation`](../../.claude/skills/ai-evaluation/SKILL.md) skill fills the gap — a small
-  eval set + rubric, re-run on every prompt change. "AI Agent Evals" is also a named deliverable on
-  the milestone map (A2).
+- **Chat-style Co-Pilot / multi-turn Skills.** Candidate shape: a **conversational feature inside a coded
+  workflow**, not an agent. It fits the glossary's "Chatbot Agents" in part (hold a conversation, remember
+  context) but nothing planned so far needs the model to call tools or choose its next step. Keep
+  risk-tiering and the rule-check as plain code *outside* the chat; let the chat handle the messy,
+  open-ended part. An ADR makes the final call.
+- **More messages = more to check.** A chat sends many more user messages to Claude, so redaction, policy
+  text as data (ADR-0032) and the rate limit (ADR-0030) need to cover every turn, and the ADR must say how
+  a turn counts. [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html)
+  lists "Attacks spanning multiple interactions or persisting across sessions", so also check the
+  conversation as a whole, and check permissions on every turn.
+- **Skill library as files.** Keeping Skill definitions as files stays a candidate on its own merits. The
+  "JSON File (on the web server), NOT SQL Data!" note (Step 4) is about agent **data**, so it supports the
+  idea only indirectly.
+- **Data for the agent (Step 3).** Today Skill runs add **every** active policy rule to the prompt as a
+  marked data block (`studio/lib/domain/policy-context.ts`); the Co-Pilot's prompt has no rule text. Nothing
+  is searched or retrieved, so this is a policy-grounded prompt, not RAG. Vectors or a knowledge graph are
+  **not** needed yet (YAGNI). Revisit if a feature needs connected, multi-hop questions that plain SQL
+  can't answer well; node and edge tables in Supabase (Step 3) would avoid a separate graph database.
+- **Evaluation from the start (Steps 8–9, "You Be the Judge").** Candidate order: collect traces (personal
+  details redacted), review them for failures, then write rubrics and Pass/Fail judges, one per dimension,
+  checked against human labels. The [`ai-evaluation`](../../.claude/skills/ai-evaluation/SKILL.md) skill
+  owns the method: 20–50 cases, scores per dimension, re-run on every prompt change. It doesn't cover trace
+  logging or require Pass/Fail. "AI Agent Evals" is also a named deliverable on the milestone map (A2).
+- **Model, effort and caching per step (Step 6).** Name them in the design; the
+  [`agent-app-design`](../../.claude/skills/agent-app-design/SKILL.md) skill requires it.
 - **Responsible-AI check.** Any chat feature also goes through
   [`responsible-ai`](../../.claude/skills/responsible-ai/SKILL.md) (disclosure, human-in-the-loop,
   grounding).
+
+---
+
+# Part D — Sources and differences
+
+| Source | How far to trust it |
+|---|---|
+| **The board** (Figma screenshots) | The lecture itself. Where sources differ on what the lecture says, we follow it *(our rule)* |
+| **NotebookLM, first summary** | AI-generated; Val confirmed the teacher compiled it for the class. Its bracketed citations came without a source list, so claims can't be traced to a slide or recording; we left the numbers out. Cite it as "NotebookLM", not as the teacher's words |
+| **NotebookLM, prompt chaining and knowledge graph chunks** | Same, except that their origin is our inference from the matching style; Val hasn't confirmed it |
+| **Outside checks** | Read 2026-12-01 to check claims; not part of the lecture. Limits: the Anthropic agents page (Dec 2024) says much of its tooling has changed; the evals FAQ and OWASP page were partly read as summaries; GraphRAG abstract only; AnythingLLM docs homepage only; prompt caching from search results |
+
+**Where NotebookLM differs from the board:** non-determinism label, risk bar, fixed rules, creative
+content, and missing items → [Step 2](#step-2--determine-whether-an-agent-based-app-makes-sense); strength
+of the multi-hop claim → [Step 3](#step-3--engineer-the-data-properly); number of layers and JSON data →
+[Step 4](#step-4--create-technical-architecture).
+
+**Not in the NotebookLM text:** the requirements fundamentals (Step 1), benchmarks and "You Be the Judge"
+(Step 6), and the Week 7 deliverables (A1–A2).
+
+**Still unconfirmed by the instructor:** the "Non-Deterministic" label (Step 2), the two steps numbered 7
+(map), the repeated Chat Agent subtitle (A3), and the red X on Database Server (Step 4).
+
+**Not captured:** the rest of the Copywriting Documents list (A2); links for the four demos (A4), the
+ProblemOps graph (Step 3) and Free LLM API (Step 5); the dev-tools caption (Step 4).
 
 ---
 
@@ -641,3 +819,7 @@ deliverable on the milestone map (A2).
   under the 9 steps for readability.
 - **Part C (2026-11-30):** "Our notes" added — our synthesis, checked against the ADR index and
   `studio/lib/data/claude.ts`.
+- **NotebookLM (2026-11-30):** first summary (confirmed teacher-compiled), then the prompt chaining and
+  knowledge graph chunks (origin inferred). Only additions and differences recorded.
+- **Revision (2026-12-01):** NotebookLM material merged into the matching steps, outside checks added,
+  Part C corrected against the code and ADRs, Part D reduced to sources and differences.
