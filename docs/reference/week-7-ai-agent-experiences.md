@@ -740,6 +740,11 @@ deliverable on the milestone map (A2). The NotebookLM summary fills in the evals
   in one line**, so a future chat doesn't "fix" it to match the slide.
 - **Gateway provider (Step 5).** We call Anthropic directly, not through a multi-model gateway like
   OpenRouter. Using several Claude models doesn't need a gateway; revisit only if we need to mix providers.
+  > **Update 2026-12-02 — shipped (reverses this point).** All model calls now route through the
+  > OpenRouter gateway ([ADR-0044](../adr/0044-route-model-calls-through-openrouter-gateway.md)); Claude
+  > is still the model, so this was a plumbing swap, not a behavior change. We built the seam *before*
+  > needing to mix providers so the cheaper-model-per-task step ([ADR-0045](../adr/0045-model-per-task-routing.md))
+  > is a config change, not a layering change. This line is kept as the point-in-time Week 7 capture.
 
 ### 🚩 Candidates for the Week 7 work (not decided)
 

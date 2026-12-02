@@ -11,8 +11,8 @@ recorded as ADRs (see **References**), and the data model is drawn in
 Browser (Next.js + Material UI)   ← Tier 1: pure view, no secrets, no governance logic
         │  HTTPS
         ▼
-Vercel (Next.js server)  ◄── THE TRUST BOUNDARY ──►   Claude API (server-side only)
-        │  holds the Claude key; enforces policy; labels provenance; writes audit     ← Tier 2
+Vercel (Next.js server)  ◄── THE TRUST BOUNDARY ──►   model gateway → Claude (server-side only)
+        │  holds the gateway key; enforces policy; labels provenance; writes audit    ← Tier 2
         ▼
 Supabase (Postgres + Auth + Row-Level Security)   ← Tier 3: the record, isolated per org
 ```
@@ -20,7 +20,7 @@ Supabase (Postgres + Auth + Row-Level Security)   ← Tier 3: the record, isolat
 Inside the Vercel tier, server code follows strict internal layers
 (**[ADR-0003](../adr/0003-internal-server-layering.md)**): **Presentation → Service → Domain →
 Data-Source**. The "Leak Test": no business or governance logic in the UI, and only the Data-Source
-layer touches Supabase or the Claude SDK. An automated `scripts/arch-gate.mjs` enforces this in CI.
+layer touches Supabase or the model gateway. An automated `scripts/arch-gate.mjs` enforces this in CI.
 
 Stack choices: [ADR-0011](../adr/0011-use-nextjs-with-typescript.md) (Next.js + TypeScript),
 [ADR-0005](../adr/0005-material-ui.md) (Material UI),
@@ -63,19 +63,19 @@ All privileged logic runs here, behind the trust boundary, in four layers (ADR-0
   - `copilot.ts` — evaluates explicit signals and determines the Co-Pilot risk tier and verdict.
   - `copilot-grounding.ts` — attaches code-controlled reasons and standards citations.
   - `copilot-pipeline.ts` — runs the Co-Pilot's assess-then-narrate workflow.
-- **Data-Source** — `studio/lib/data/**`, the only place that touches Supabase or the Claude SDK:
-  `claude.ts` (Claude API, Sonnet — the single call site), `policy.ts` (`getActivePolicy`,
+- **Data-Source** — `studio/lib/data/**`, the only place that touches Supabase or the model gateway:
+  `claude.ts` (the OpenRouter gateway → Claude, Sonnet — the single model call site; ADR-0044), `policy.ts` (`getActivePolicy`,
   `getPolicyRules`), `profile.ts`, `runs.ts` (`task_run` / `task_output` / assessments / audit),
   and `standards.ts`.
 
-Secrets (the Claude key and Supabase keys) live only in the local or Vercel server environment,
+Secrets (the gateway key and Supabase keys) live only in the local or Vercel server environment,
 never in the browser (ADR-0011/0012). Data access uses the signed-in user's identity so RLS enforces tenancy (ADR-0013).
 
 ### How a governed run flows
 
 1. **Context** — load the org's active policy + relevant standard rules.
-2. **Draft** — call Claude (Data-Source) with the policy-grounded prompt.
-3. **Self-critique** — the Challenger pass (stubbed in Phase 0; full in Phase 2).
+2. **Draft** — call Claude through the gateway (Data-Source) with the policy-grounded prompt.
+3. **Self-critique** — the Challenger pass (built — ADR-0015).
 4. **Rule-check** — deterministic guardrail (`guardrails.ts`).
 5. **Provenance** — label the output as AI-assisted.
 6. **Persist + audit** — save `task_run` + `task_output`; append a non-sensitive `audit_event`.
