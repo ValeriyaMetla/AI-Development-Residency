@@ -16,6 +16,7 @@ import {
   baselineCitations,
   type FinalRecommendation,
 } from '@/lib/domain/copilot-grounding';
+import { buildNarrationSystemPrompt } from '@/lib/domain/narration-prompt';
 
 /**
  * The Governance Co-Pilot pipeline (Domain layer, ADR-0010 §8). A SIBLING of runGovernedSkill that
@@ -173,13 +174,6 @@ export function templatedSummary(rec: Recommendation): string {
 /** The LLM explains the verdict in one plain-language sentence (from the REDACTED text only); falls back to the template. */
 async function narrate(rec: Recommendation, safeInput: string): Promise<string> {
   const templated = templatedSummary(rec);
-  const system =
-    'You explain a governance decision to a non-technical nonprofit leader in ONE short, warm, ' +
-    'plain-language sentence. The decision is ALREADY MADE and you must not change it: ' +
-    `verdict="${rec.verdict}", risk tier="${rec.tier}". The reasons are: ` +
-    `${rec.reasons.map((r) => r.plainText).join(' ')} ` +
-    'Do NOT change the verdict, add new reasons, or invent any facts, citations, or numbers. ' +
-    'Return only the one sentence.';
-  const out = await draftWithClaude(system, safeInput);
+  const out = await draftWithClaude(buildNarrationSystemPrompt(rec), safeInput);
   return out.ok && out.text.trim() ? out.text.trim() : templated;
 }
