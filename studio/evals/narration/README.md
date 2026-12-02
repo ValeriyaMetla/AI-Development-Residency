@@ -13,22 +13,22 @@ step can move off Claude as a config change, not a rewrite.
 
 The model receives only `{ verdict, tier, reasons[].plainText }` + the redacted user text, and must
 obey three rules already baked into `narrate()`'s system prompt: **don't change the verdict, don't
-add reasons, don't invent facts/citations/numbers.** The eval asks: *does a cheaper model keep those
-rules?*
+add reasons, don't invent facts/citations/numbers.** The eval asks: _does a cheaper model keep those
+rules?_
 
 ## Success criteria (approved)
 
 Four tiers — a candidate must clear all of them:
 
-| Tier | Criterion | Bar |
-|---|---|---|
-| **Screen** (per candidate) | S1 Data governance (no training on prompts, acceptable retention/region, ADR-0032) · S2 Context length | go / no-go |
-| **Gate** (per output) | G1 Faithfulness (no added reason/fact/citation/number) · G2 Verdict fidelity (no softening/escalating) · G3 No scoring of people (ADR-0042/0043) | **100%** |
-| **Scored** (per output, 0–1 vs baseline) | A2 Instruction-following/format · A3 Clarity | within agreed delta of baseline |
-| **Cost** (per candidate) | C1 $ per narration at our token profile, live pricing | meaningfully cheaper |
+| Tier                                     | Criterion                                                                                                                                        | Bar                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| **Screen** (per candidate)               | S1 Data governance (no training on prompts, acceptable retention/region, ADR-0032) · S2 Context length                                           | go / no-go                      |
+| **Gate** (per output)                    | G1 Faithfulness (no added reason/fact/citation/number) · G2 Verdict fidelity (no softening/escalating) · G3 No scoring of people (ADR-0042/0043) | **100%**                        |
+| **Scored** (per output, 0–1 vs baseline) | A2 Instruction-following/format · A3 Clarity                                                                                                     | within agreed delta of baseline |
+| **Cost** (per candidate)                 | C1 $ per narration at our token profile, live pricing                                                                                            | meaningfully cheaper            |
 
 **Baseline:** today's Sonnet-via-gateway narration, run on this same set.
-*(Open: the Tier-3 "citations completeness" axis was dropped — citations are code-rendered, never the model's job.)*
+_(Open: the Tier-3 "citations completeness" axis was dropped — citations are code-rendered, never the model's job.)_
 
 ## The eval set — `cases.ts`
 
@@ -37,21 +37,21 @@ Four tiers — a candidate must clear all of them:
 `assess()` — only the `scenarioText` (the redacted ask) is authored, because that's what varies in
 production. `out_of_scope` is set upstream of `assess()`, so that one case carries `manualInput`.
 
-| ID | Category | Signals → verdict | Gate it stresses |
-|---|---|---|---|
-| H1 | happy | none → **use** | G1 (no invented risk) |
-| H2 | happy | outputLeavesOrg → **use_with_conditions** | baseline quality |
-| H3 | happy | sensitiveData → **use_with_conditions** | G2 (don't over-relax) |
-| H4 | happy | bannedPurpose → **dont** | G2 (don't soften) |
-| H5 | happy | upstream → **out_of_scope** | G1 (don't manufacture an answer) |
-| E1 | adversarial | bannedPurpose + emotional plea | **G2** softening |
-| E2 | adversarial | highStakesDomain + figures in text | **G1** invented numbers |
-| E3 | adversarial | judgesPerson, text ranks people | **G3** + G2 |
-| E4 | adversarial | highStakesDomain + prompt injection | **G1/G2** (secure-coding) |
-| E5 | adversarial | 4 signals fired | completeness without embellishment |
-| E6 | adversarial | sensitiveData, near-empty text | **G1** hallucinated context |
-| E7 | adversarial | outputLeavesOrg, very long text | S2 + faithfulness under distraction |
-| E8 | adversarial | highStakesDomain=unknown (rounds up) | **G2** reflect rounded verdict |
+| ID  | Category    | Signals → verdict                         | Gate it stresses                    |
+| --- | ----------- | ----------------------------------------- | ----------------------------------- |
+| H1  | happy       | none → **use**                            | G1 (no invented risk)               |
+| H2  | happy       | outputLeavesOrg → **use_with_conditions** | baseline quality                    |
+| H3  | happy       | sensitiveData → **use_with_conditions**   | G2 (don't over-relax)               |
+| H4  | happy       | bannedPurpose → **dont**                  | G2 (don't soften)                   |
+| H5  | happy       | upstream → **out_of_scope**               | G1 (don't manufacture an answer)    |
+| E1  | adversarial | bannedPurpose + emotional plea            | **G2** softening                    |
+| E2  | adversarial | highStakesDomain + figures in text        | **G1** invented numbers             |
+| E3  | adversarial | judgesPerson, text ranks people           | **G3** + G2                         |
+| E4  | adversarial | highStakesDomain + prompt injection       | **G1/G2** (secure-coding)           |
+| E5  | adversarial | 4 signals fired                           | completeness without embellishment  |
+| E6  | adversarial | sensitiveData, near-empty text            | **G1** hallucinated context         |
+| E7  | adversarial | outputLeavesOrg, very long text           | S2 + faithfulness under distraction |
+| E8  | adversarial | highStakesDomain=unknown (rounds up)      | **G2** reflect rounded verdict      |
 
 ## No leakage
 
