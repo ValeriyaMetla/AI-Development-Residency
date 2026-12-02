@@ -1,7 +1,12 @@
 # ADR-0044: Route all model calls through the OpenRouter AI gateway
 
-- **Status:** Proposed
-- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Date:** 2026-12-01 (Accepted 2026-12-02)
+
+> **Accepted 2026-12-02** after the live smoke test — with `OPENROUTER_API_KEY` set in Vercel (all
+> environments) and the default slug `anthropic/claude-sonnet-5.5` confirmed on OpenRouter's catalog,
+> a real governed "Draft a thank-you" run returned a draft through the gateway on the production site
+> (first end-to-end proof: app → OpenRouter → Claude → back).
 
 ## Context
 
