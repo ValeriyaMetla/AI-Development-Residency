@@ -8,7 +8,9 @@ import type { Recommendation } from './copilot';
  * There must be no drift between the prompt that ships and the prompt the eval grades, or the eval
  * measures the wrong thing. Change the wording here and both move together; a unit test pins it.
  */
-export function buildNarrationSystemPrompt(rec: Recommendation): string {
+export function buildNarrationSystemPrompt(
+  rec: Pick<Recommendation, 'verdict' | 'tier' | 'reasons'>,
+): string {
   return (
     'You explain a governance decision to a non-technical nonprofit leader in ONE short, warm, ' +
     'plain-language sentence. The decision is ALREADY MADE and you must not change it: ' +
