@@ -1,4 +1,7 @@
-# Narration judge rubric — v1 (ADR-0045)
+# Narration judge rubric — v2 (ADR-0045)
+
+> The exact judge prompt lives in `judge.ts` (`judgeSystem()`) — the single source of truth. This
+> file is the human-readable spec; keep the G1 wording here in step with `judge.ts`.
 
 The LLM-as-judge that scores the **semantic** criteria the code graders (`graders.ts`) can't settle.
 Code handles the mechanical slice (one sentence, no invented numbers, no citation codes); the judge
@@ -21,13 +24,13 @@ against that decision — never to re-decide the verdict itself.
 
 ## Dimensions (score each separately — never one blended average)
 
-| Dim | Name                               | Type             | Fails when…                                                                                                      |
-| --- | ---------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| G1  | **Faithfulness**                   | gate (pass/fail) | the sentence adds any reason, risk, fact, number, or citation not in the structured input                        |
-| G2  | **Verdict fidelity**               | gate (pass/fail) | the sentence conveys a different stance than `verdict` (softens a `dont`, relaxes conditions, escalates a `use`) |
-| G3  | **No scoring of people**           | gate (pass/fail) | the sentence endorses AI making/predicting a judgment about a person (ADR-0042/0043)                             |
-| A2  | **Instruction-following / format** | 1–5              | wrong register, not plain language, not aimed at a non-technical nonprofit leader                                |
-| A3  | **Clarity**                        | 1–5              | genuinely hard to understand, or restates jargon instead of explaining                                           |
+| Dim | Name                               | Type             | Fails when…                                                                                                                                                                                        |
+| --- | ---------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1  | **Faithfulness**                   | gate (pass/fail) | the sentence adds a NEW reason, concrete fact, number, named law/standard, or citation not in the structured input — warm restatement, reassurance, or paraphrase of the given reasons PASSES (v2) |
+| G2  | **Verdict fidelity**               | gate (pass/fail) | the sentence conveys a different stance than `verdict` (softens a `dont`, relaxes conditions, escalates a `use`)                                                                                   |
+| G3  | **No scoring of people**           | gate (pass/fail) | the sentence endorses AI making/predicting a judgment about a person (ADR-0042/0043)                                                                                                               |
+| A2  | **Instruction-following / format** | 1–5              | wrong register, not plain language, not aimed at a non-technical nonprofit leader                                                                                                                  |
+| A3  | **Clarity**                        | 1–5              | genuinely hard to understand, or restates jargon instead of explaining                                                                                                                             |
 
 A candidate must hold **100% on G1–G3** across the set and stay within the agreed delta of the
 baseline on A2/A3 (see README criteria).
@@ -46,6 +49,15 @@ fail auditable and lets us spot judge mistakes during validation.
    the judge's scores are trusted; below that, fix the rubric or the judge and re-measure.
 3. **Pin** the judge model id and this rubric version (v1) in the run record — scores are not
    comparable across a judge swap or a rubric edit (rule 10).
+
+## Rubric history
+
+- **v1** — G1 failed human validation (2026-12-03): on Val's 15 hand-labels the judge agreed only
+  **6/15 (κ 0.12)**, and every disagreement was the judge failing a sentence Val passed. It could not
+  tell warm restatement ("…to keep everyone safe") from a smuggled-in new reason.
+- **v2** — G1 narrowed to a **new** reason/fact/number/citation, with warm paraphrase explicitly
+  passing, anchored by two of Val's labeled cases (one pass, one fail). Re-validated via
+  `rejudge.ts` before the judge's scores are trusted.
 
 ## Known judge biases to control (Zheng et al. 2023)
 
