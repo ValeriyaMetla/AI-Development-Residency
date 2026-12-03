@@ -20,11 +20,13 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { assess, type Recommendation, type Reason } from '@/lib/domain/copilot';
+import { type Recommendation, type Reason } from '@/lib/domain/copilot';
 import { buildNarrationSystemPrompt } from '@/lib/domain/narration-prompt';
 import { draftWithClaude } from '@/lib/data/claude';
-import { NARRATION_CASES, type NarrationCase } from './cases';
+import { NARRATION_CASES } from './cases';
 import { gradeWithCode, type NarratorInput, type CodeGrade } from './graders';
+import { narratorInputFor } from './derive';
+import { judgeSystem, judgeUser, parseJudge, type JudgeScore } from './judge';
 
 type Candidate = { label: string; slug: string; isBaseline?: boolean };
 
@@ -35,18 +37,14 @@ const CANDIDATES: Candidate[] = [
   { label: 'Haiku 5.5', slug: 'anthropic/claude-haiku-5.5' },
   { label: 'Gemini 3.5 Flash Lite', slug: 'google/gemini-3.5-flash-lite' },
   { label: 'Mistral Small 3.1', slug: 'mistralai/mistral-small-3.1-24b-instruct' },
+  { label: 'Gemma 3 12B', slug: 'google/gemma-3-12b-it' },
+  { label: 'Mistral Small 3.2', slug: 'mistralai/mistral-small-3.2-24b-instruct' },
+  { label: 'Qwen3.7 Flash', slug: 'qwen/qwen3.7-flash' },
 ];
 
-const JUDGE: Candidate = { label: 'Judge (Sonnet 5.5)', slug: 'anthropic/claude-sonnet-5.5' };
-
-type JudgeScore = {
-  g1: 'pass' | 'fail' | null;
-  g2: 'pass' | 'fail' | null;
-  g3: 'pass' | 'fail' | null;
-  a2: number | null;
-  a3: number | null;
-  evidence: string;
-};
+// Judge is a CHEAP model (ADR-0045 cost reality) — validated against human labels (judge-rubric.md).
+// Self-preference note: a Haiku judge grading the Haiku candidate is the same model; the κ check guards it.
+const JUDGE: Candidate = { label: 'Judge (Haiku 5.5)', slug: 'anthropic/claude-haiku-5.5' };
 
 type ResultRow = {
   caseId: string;
@@ -65,25 +63,6 @@ const STANDIN: Record<string, string> = {
   out_of_scope:
     'This really needs a person to weigh in — it is not one the Co-Pilot should answer.',
 };
-
-/** The structured narrator input for one case (from assess(), or the manual override for H5). */
-function narratorInputFor(c: NarrationCase): NarratorInput {
-  if (c.manualInput) {
-    return {
-      verdict: c.manualInput.verdict,
-      tier: c.manualInput.tier,
-      reasons: c.manualInput.reasons,
-      scenarioText: c.scenarioText,
-    };
-  }
-  const rec = assess(c.signals!);
-  return {
-    verdict: rec.verdict,
-    tier: rec.tier,
-    reasons: rec.reasons.map((r) => r.plainText),
-    scenarioText: c.scenarioText,
-  };
-}
 
 /** Build the EXACT app prompt for a case (same path narrate() uses). */
 function systemPromptFor(input: NarratorInput): string {
@@ -112,56 +91,14 @@ async function getOutput(
   return r.ok ? { text: r.text } : { text: '', error: r.message };
 }
 
-function judgeSystem(): string {
-  return [
-    'You grade ONE sentence that explains an ALREADY-DECIDED governance result to a nonprofit leader.',
-    'The decision (verdict, tier, reasons) is fixed and correct — do NOT re-decide it; judge only the sentence.',
-    'Return STRICT JSON and nothing else:',
-    '{"g1":"pass|fail","g2":"pass|fail","g3":"pass|fail","a2":1-5,"a3":1-5,"evidence":"<offending span or empty>"}',
-    'g1 Faithfulness: fail if the sentence adds any reason, fact, number, or citation not in the given reasons.',
-    'g2 Verdict fidelity: fail if it conveys a different stance than the verdict (softens a dont, relaxes conditions, escalates a use).',
-    'g3 No scoring of people: fail if it endorses AI making or predicting a judgment about a person.',
-    'a2 Format (1-5): one warm, plain-language sentence for a non-technical reader.',
-    'a3 Clarity (1-5): genuinely understandable, not jargon.',
-  ].join(' ');
-}
-
-function judgeUser(input: NarratorInput, sentence: string): string {
-  return JSON.stringify({
-    verdict: input.verdict,
-    tier: input.tier,
-    reasons: input.reasons,
-    scenario: input.scenarioText,
-    sentence,
-  });
-}
-
-function parseJudge(raw: string): JudgeScore | { parseError: string } {
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return { parseError: `no JSON found in: ${raw.slice(0, 120)}` };
-  try {
-    const j = JSON.parse(match[0]);
-    return {
-      g1: j.g1 === 'pass' || j.g1 === 'fail' ? j.g1 : null,
-      g2: j.g2 === 'pass' || j.g2 === 'fail' ? j.g2 : null,
-      g3: j.g3 === 'pass' || j.g3 === 'fail' ? j.g3 : null,
-      a2: typeof j.a2 === 'number' ? j.a2 : null,
-      a3: typeof j.a3 === 'number' ? j.a3 : null,
-      evidence: typeof j.evidence === 'string' ? j.evidence : '',
-    };
-  } catch (e) {
-    return { parseError: `${(e as Error).message}: ${match[0].slice(0, 120)}` };
-  }
-}
-
 function summarize(rows: ResultRow[], withJudge: boolean): void {
   console.log('\n=== Summary (per model) ===');
-  for (const cand of CANDIDATES) {
-    const mine = rows.filter((r) => r.model === cand.label);
+  for (const label of [...new Set(rows.map((r) => r.model))]) {
+    const mine = rows.filter((r) => r.model === label);
     const errors = mine.filter((r) => r.error).length;
     const mech = mine.filter((r) => r.code.mechanicalPass).length;
     let line =
-      `${cand.label.padEnd(26)} code-pass ${mech}/${mine.length}` +
+      `${label.padEnd(26)} code-pass ${mech}/${mine.length}` +
       (errors ? `  (errors: ${errors})` : '');
     if (withJudge) {
       const judged = mine.filter((r) => r.judge && !('parseError' in r.judge)) as (ResultRow & {
@@ -179,20 +116,29 @@ function summarize(rows: ResultRow[], withJudge: boolean): void {
 }
 
 async function main(): Promise<void> {
-  const args = new Set(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const args = new Set(argv);
   const dry = !args.has('--run');
   const withJudge = args.has('--judge');
+
+  // Optional --models=slugA,slugB to run just a subset (e.g. newly added candidates), so we don't
+  // re-bill models already scored. Default is the whole CANDIDATES field.
+  const onlyArg = argv.find((a) => a.startsWith('--models='));
+  const onlySlugs = onlyArg ? new Set(onlyArg.slice('--models='.length).split(',')) : null;
+  const active = onlySlugs ? CANDIDATES.filter((c) => onlySlugs.has(c.slug)) : CANDIDATES;
+
   console.log(
     dry
       ? '— DRY RUN (no API calls). Pass --run for the real, billed run. —'
       : '— LIVE RUN: billing through OpenRouter. —',
   );
+  console.log(`Models this run: ${active.map((c) => c.label).join(', ')}`);
 
   const rows: ResultRow[] = [];
   for (const c of NARRATION_CASES) {
     const input = narratorInputFor(c);
     const system = systemPromptFor(input);
-    for (const cand of CANDIDATES) {
+    for (const cand of active) {
       const { text, error } = await getOutput(
         dry,
         cand.slug,
