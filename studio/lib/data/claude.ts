@@ -45,6 +45,9 @@ export type DraftResult =
 export async function draftWithClaude(
   systemPrompt: string,
   userInput: string,
+  /** Optional per-call model slug override (config, ADR-0045). Defaults to OPENROUTER_MODEL /
+   *  DEFAULT_MODEL, so app callers are unchanged; the eval harness passes a candidate slug. */
+  model?: string,
 ): Promise<DraftResult> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -56,7 +59,7 @@ export async function draftWithClaude(
   }
 
   const body = JSON.stringify({
-    model: modelSlug(),
+    model: model?.trim() || modelSlug(),
     max_tokens: 1024,
     messages: [
       { role: 'system', content: systemPrompt },
