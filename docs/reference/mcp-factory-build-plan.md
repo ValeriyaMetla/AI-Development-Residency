@@ -101,7 +101,70 @@
 
 ---
 
-## Dependency order
+## Lane E — Co-Pilot & conversational UX (parallel, not a numbered phase)
+
+Board work the numbered phases don't cover, surfaced in the board audit — it runs alongside the phases (see orchestration), not in sequence:
+
+- **Fix the Co-Pilot "checked against your policy" truthfulness bug** — the footer claims a rule-check that doesn't happen. *Depends on Phase 1 (KG grounding)* to make the per-rule check real.
+- **Make the thank-you Skill conversational** — refine the draft over several turns.
+- **Make the Co-Pilot conversational** — code still decides the risk tier.
+- **Design the task flow + conversation** for Skill chat and Co-Pilot chat.
+- **Co-Pilot readability** — standards names, colour codes, more interactive; move the "checked against your policy" line up and drop the marketing sentence.
+- **Hand off from a Co-Pilot "yes" to the matching Skill.**
+
+**Done:** the Co-Pilot tells the truth about what it checks, both chats refine over turns with code still owning the risk decision, and a "yes" routes into the right Skill.
+
+---
+
+## Orchestration — parallel lanes + dependencies
+
+Six lanes. Three can start at once after Week 8 ships, because the foundations (format, store, grounding, MCP transport) don't depend on each other — only the *integration* steps do.
+
+### The lanes
+| Lane | Owns |
+|---|---|
+| **A — Gateway & model** | Ship Week 8 gateway + PenTest (P0); privacy gate, Skills-draft eval, per-bin bake-off, config swap (P2) |
+| **B — Knowledge graph / grounding** | Ontology + storage ADR, build + load graph, wire Closed-RAG grounding, flip ADR-0046 (P1) |
+| **C — Authored Skills core** | SKILL.md format, store+RLS (D1), scanner (D2), guided builder/archetype/gate (D5), standards binding (D3), author→approve (D4), run-via-pipeline (AS3), template conformance (3e), import (D7), edit/re-version (AS5) |
+| **D — MCP factory + data-in** | ADR, per-org server (Streamable HTTP), auth, expose Skills as tools, external human-gate, data-in client, PenTest (P4) |
+| **E — Co-Pilot & conversational UX** | Co-Pilot rule-check bug, conversational Skill/Co-Pilot chat, task-flow design, readability, Co-Pilot→Skill hand-off |
+| **F — Validation & hardening** | Concept test, cost model, conformance tests, monitoring (P5, deferred) |
+
+### Hard gates (what must finish before what)
+1. **Ship Week 8 (A/P0) before any heavy 2.0 work** — a *deadline* gate, not a technical one.
+2. **B (KG grounding live) → before** C's standards-binding (D3) + template conformance (3e), and before E's Co-Pilot rule-check fix.
+3. **C-foundation (SKILL.md format + store D1 + run-via-pipeline AS3) → before** D's "expose Skills as tools" and the data-in integration.
+4. **A's model swap** is a config change through the seam → *soft* gate: C builds against the current model and swaps later.
+5. **D's external human-gate decision (4d) → before** turning on external serving. In-app runs don't wait.
+6. **C + D runnable → before** F (validation).
+
+### Wave timeline (what runs simultaneously)
+```
+WAVE 0  (serial, short) ──  A/P0: ship Week 8 (gateway live + PenTest + submit)
+WAVE 1  (parallel) ─┤
+   B        KG grounding (start now — data model exists)
+   C-core   SKILL.md format + store (D1) + scanner (D2) + builder/archetype/gate
+   D-infra  MCP ADR + per-org server (Streamable HTTP) + auth
+   A/P2     model swap: privacy gate + draft eval (on the existing thank-you Skill)
+   E-UX     conversational/task-flow design + Co-Pilot readability (pure UX)
+WAVE 2  (after prereqs) ─┤
+   C-grounded    D3 + 3e + AS3 + D4 + AS5 + import   ← needs B (D3/3e) + C-core
+   D-integration expose Skills as tools + data-in     ← needs C-core
+   E-fix         Co-Pilot rule-check bug              ← needs B
+WAVE 3 ─┤
+   D   external human-gate (4d) + external serving + PenTest the MCP/data-in surface
+   A   final swap wired as config + regression gate in CI
+   +   integration testing across C + D
+WAVE 4  (deferred)  F: validation concept test + cost model + hardening
+```
+
+### Critical path
+**Week 8 → B (KG) → C-grounded → D-integration → external serving.** Lanes A (model) and E (UX) run alongside, off the critical path — so to finish sooner, pour help into **B and C-core** early.
+
+### Running lanes at once — one caution
+Lanes **C, D, and E all touch the governed pipeline / rule-check / grounding code.** Give each its own branch/PR, but don't let two lanes edit the same module at once — the pipeline (C-AS3), the MCP tool dispatch (D-expose), and the Co-Pilot rule-check (E-fix) all converge on the grounding seam that **B** owns. Lanes **A** (config seam) and **B** (data-source/grounding) are the most isolated and safest to run full-speed in parallel.
+
+### Phase dependency spine
 
 ```
 Phase 0 (Week 8) ── independent, ship now
