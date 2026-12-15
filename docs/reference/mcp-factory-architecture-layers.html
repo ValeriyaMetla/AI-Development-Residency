@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MCP Factory — Architecture Layers (Community AI Workflow Studio)</title>
+<meta name="claude:search" content="A labeled architecture map of the Community AI Workflow Studio, a governed AI app for nonprofits. Shows the software layers (Presentation, Service, Domain, Data-Source, Data) and network layers (Client, Server, Database) for the MCP factory, where the Studio is MCP host, client and server in one. Like the Week 8 'MCP at the Architecture Layers' lecture diagram, redrawn for this product.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --ink:#1f2328; --muted:#5b6672; --line:#d8dee6; --bg:#ffffff;
+    --blue-bg:#e6f1fb; --blue-bd:#378add; --blue-tx:#0c447c;
+    --amber-bg:#faeeda; --amber-bd:#ba7517; --amber-tx:#633806;
+    --green-bg:#eaf3de; --green-bd:#639922; --green-tx:#27500a;
+    --gray-bg:#f1efe8; --gray-bd:#888780; --gray-tx:#2c2c2a;
+    --red-tx:#a32d2d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;padding:28px 20px 56px}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{font-size:23px;font-weight:600;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 14px}
+  .note{font-size:13px;color:var(--muted);background:var(--gray-bg);border:1px solid var(--line);
+    border-radius:10px;padding:9px 12px;margin:0 0 18px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 22px;font-size:13px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:13px;height:13px;border-radius:4px;border:1.5px solid}
+  .d-blue{background:var(--blue-bg);border-color:var(--blue-bd)}
+  .d-amber{background:var(--amber-bg);border-color:var(--amber-bd)}
+  .d-green{background:var(--green-bg);border-color:var(--green-bd)}
+  .rowlabel{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+    font-weight:600;margin:26px 0 10px}
+  .studio{border:2px dashed var(--blue-bd);border-radius:14px;padding:12px 12px 14px;position:relative;margin-bottom:8px}
+  .studio .tag{position:absolute;top:-11px;left:14px;background:var(--bg);padding:0 8px;font-size:12px;
+    font-weight:600;color:var(--blue-tx)}
+  .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .grid3{display:grid;grid-template-columns:1fr 2.1fr 1fr;gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .card{border-radius:12px;border:1px solid;padding:11px 12px}
+  .card h3{margin:0 0 5px;font-size:14px;font-weight:600}
+  .card p{margin:0;font-size:12.5px;line-height:1.45}
+  .card .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+  .blue{background:var(--blue-bg);border-color:var(--blue-bd)}
+  .blue h3{color:var(--blue-tx)} .blue p{color:#17344a}
+  .amber{background:var(--amber-bg);border-color:var(--amber-bd)}
+  .amber h3{color:var(--amber-tx)} .amber p{color:#4a3415}
+  .green{background:var(--green-bg);border-color:var(--green-bd)}
+  .green h3{color:var(--green-tx)} .green p{color:#2b3e18}
+  .gray{background:var(--gray-bg);border-color:var(--gray-bd)}
+  .gray h3{color:var(--gray-tx)} .gray p{color:#3a3a36}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
+  .flow b{color:var(--ink);font-weight:600}
+  .callout{margin-top:26px;border:1px solid var(--line);border-left:4px solid var(--blue-bd);
+    border-radius:0 12px 12px 0;padding:14px 16px;background:#fbfcfe}
+  .callout h2{font-size:16px;font-weight:600;margin:0 0 8px}
+  .callout ul{margin:0;padding-left:18px;font-size:13.5px}
+  .callout li{margin:5px 0}
+  .flag{color:var(--red-tx);font-weight:600}
+  @media(max-width:760px){.grid5,.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MCP factory — architecture layers</h1>
+  <p class="sub">Community AI Workflow Studio · the governed AI ladder · redrawn from the Week 8 lecture map, for this product</p>
+  <div class="note"><b>Target architecture</b> per the build plan (Phases 1–4). Today only a preset Skill runs; the MCP factory, knowledge graph and model swap are the planned work.</div>
+
+  <div class="legend">
+    <span><i class="dot d-blue"></i> Inside the Studio (your system, on Vercel)</span>
+    <span><i class="dot d-amber"></i> Network view (same thing, as machines)</span>
+    <span><i class="dot d-green"></i> External servers (not yours)</span>
+  </div>
+
+  <div class="rowlabel">Software layers — one governed request, left to right</div>
+  <div class="studio">
+    <span class="tag">THE STUDIO — MCP host + client + server, in one system</span>
+    <div class="grid5">
+      <div class="card blue">
+        <h3>Presentation</h3>
+        <p>The Studio UI in the browser. A Doer runs or authors a Skill; a Leader approves Skills and sets policy. A click starts the request — never the model.</p>
+      </div>
+      <div class="card blue">
+        <h3>Service</h3>
+        <p>Next.js API routes on Vercel — the trust boundary. The <b>MCP endpoint</b> (Streamable HTTP) + auth + input sanitize + per-org tenancy. The request enters and is authorized here, <b>before</b> any business logic.</p>
+      </div>
+      <div class="card blue">
+        <h3>Domain</h3>
+        <p>Runs the <b>MCP tool</b> — picks the Skill and decides what it does: the governed pipeline, code-orchestrated (PII strip → draft → self-critique → rule-check → provenance → <b>human gate</b> → audit). Risk tier + rule-check are deterministic. Model drafts; code decides.</p>
+      </div>
+      <div class="card blue">
+        <h3>Data-Source</h3>
+        <p>The only layer that reaches outside (the Leak Test): the OpenRouter gateway, Closed-RAG retrieval (graph traversal / template), the <b>MCP data-in client</b>, and Supabase access.</p>
+      </div>
+      <div class="card blue">
+        <h3>Data</h3>
+        <p>The org's data at rest, read and written only via Data-Source: Skill definitions, policy/standards, the knowledge graph, runs and audit records, and bundle files (funder templates).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card green">
+      <h3>External server · AI gateway</h3>
+      <p>OpenRouter → a non-Claude model (drafts + self-critiques). A <b>plain HTTPS API, not MCP</b>. Called only from Data-Source; the key stays server-side.</p>
+    </div>
+    <div class="card green">
+      <h3>External server · org MCP data sources</h3>
+      <p>The org's own CRM / Sheets, OAuth-connected, hosted/remote (never local). Reached by the data-in client; returns <b>fenced, untrusted</b> data that the Studio PII-handles before the model.</p>
+    </div>
+  </div>
+
+  <div class="rowlabel">Network layers — the same system, as machines</div>
+  <div class="grid3">
+    <div class="card amber">
+      <h3>Client</h3>
+      <p>The user's browser/device. Sends the request the Presentation layer makes. (Later: an outside MCP host could be an alternate client.)</p>
+    </div>
+    <div class="card amber">
+      <h3>Server</h3>
+      <p>The Studio on Vercel — serves the app <i>and</i> the per-org MCP server, and runs the governed pipeline. Makes outbound HTTPS to OpenRouter and to the org's MCP servers. Spans Service → Domain → Data-Source.</p>
+    </div>
+    <div class="card amber">
+      <h3>Database</h3>
+      <p>Supabase: Postgres (SQL) + the knowledge graph (nodes/edges, pending the Phase 1 storage choice) + Auth + Storage + audit, under default-deny RLS. Your data is <b>SQL + graph</b>. The org's external systems are <b>not</b> in here — they're the external servers above, reached via MCP.</p>
+    </div>
+  </div>
+
+  <div class="flow">
+    <b>One run:</b>&nbsp; click (Presentation) → auth + MCP endpoint (Service) → run the Skill tool: governed pipeline + human gate (Domain), <b>calling out</b> mid-run to pull data-in · ground · call the model (Data-Source) → save + audit in Supabase (Data) → result back to the user.
+  </div>
+
+  <div class="callout">
+    <h2>Why the MCP factory is more advanced than the generic lecture map</h2>
+    <ul>
+      <li><b>Your Studio is the host + client + server in one system.</b> The generic diagram splits those across three machines; here they're all the Studio (on Vercel), per org.</li>
+      <li><b>In-app, the MCP request/response is internal</b> — the Studio calling its own per-org MCP server — and it's triggered by <b>code (a click), not the model</b>. That preserves the invariant.</li>
+      <li><b>Two external servers, not one</b>, both reached only from Data-Source: the AI gateway (OpenRouter) <i>and</i> the org's MCP data sources (data-in).</li>
+      <li><b>Governance runs across the stack</b> — auth + tenancy (Service), the governed pipeline + Closed-RAG grounding (refuse if empty) + the human gate (Domain + Data-Source), RLS (Data) — which the generic flow has none of.</li>
+      <li class="flag">Open sub-decisions: the per-source retrieval mechanism (Phase 1), and how the human gate works when a Skill is called from an <i>external</i> host (Phase 4).</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
