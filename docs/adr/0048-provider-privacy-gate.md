@@ -1,4 +1,4 @@
-# ADR-0047: Screen model providers with a privacy gate — US-origin, no-train, US-resident — enforced by a vetted allowlist over a ZDR/no-train routing floor
+# ADR-0048: Screen model providers with a privacy gate — US-origin, no-train, US-resident — enforced by a vetted allowlist over a ZDR/no-train routing floor
 
 - **Status:** Proposed
 - **Date:** 2026-12-15

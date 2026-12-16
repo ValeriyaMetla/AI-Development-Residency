@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { PROVIDER_ALLOWLIST, ALLOWED_PROVIDER_IDS } from './model-allowlist';
 
 /**
- * Invariants for the ADR-0047 privacy-gate allowlist. These are the rules the gate must never
+ * Invariants for the ADR-0048 privacy-gate allowlist. These are the rules the gate must never
  * silently break — an excluded provider leaking into the callable set, or a non-US-origin provider
  * being marked eligible. Pure data checks; no model call, no gateway import.
  */
-describe('model-allowlist (ADR-0047 privacy gate)', () => {
+describe('model-allowlist (ADR-0048 privacy gate)', () => {
   it('never lets an excluded provider into the callable set', () => {
     const excludedIds = PROVIDER_ALLOWLIST.filter((p) => p.status === 'excluded').map((p) => p.id);
     for (const id of excludedIds) {

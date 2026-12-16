@@ -1,9 +1,9 @@
 /**
- * Model-provider privacy allowlist — Data-Source config (ADR-0047, defense-in-depth Layer 2).
+ * Model-provider privacy allowlist — Data-Source config (ADR-0048, defense-in-depth Layer 2).
  *
  * This is the app's OWN record of which providers may receive a nonprofit's prompts, independent of
  * the gateway's no-train/ZDR toggle (Layer 1) — because that toggle failed in practice in Nov 2026
- * (ADR-0047 context). It is INERT this wave: the gateway (lib/data/claude.ts) is wired to consult
+ * (ADR-0048 context). It is INERT this wave: the gateway (lib/data/claude.ts) is wired to consult
  * `ALLOWED_PROVIDER_IDS` in Wave 3, alongside the model swap, so the live gateway is untouched now.
  *
  * Passing this gate is NECESSARY, NOT SUFFICIENT: an `eligible` entry is admitted to the Wave 3
@@ -11,13 +11,13 @@
  * each provider's primary terms/DPA are confirmed. Contains no gateway markers (arch-gate, ADR-0044).
  */
 
-/** Country of the model's maker and of the serving company (ADR-0047 P6). */
+/** Country of the model's maker and of the serving company (ADR-0048 P6). */
 export type Country = 'US' | 'EU' | 'CN';
 
 /** Gate outcome. `excluded` entries are kept on purpose, so a failing provider can't be re-added silently. */
 export type GateStatus = 'eligible' | 'excluded';
 
-/** Evidence maturity (ADR-0047 P4). `confirmed` only after the provider's own DPA/terms are read directly. */
+/** Evidence maturity (ADR-0048 P4). `confirmed` only after the provider's own DPA/terms are read directly. */
 export type Verification = 'preliminary' | 'confirmed';
 
 export interface ProviderEntry {
@@ -29,7 +29,7 @@ export interface ProviderEntry {
   servingCompany: { name: string; country: Country };
   status: GateStatus;
   verification: Verification;
-  /** The six criteria, each a short grounded note (P1–P6, ADR-0047). */
+  /** The six criteria, each a short grounded note (P1–P6, ADR-0048). */
   criteria: {
     p1NoTrainByDefault: string;
     p2Retention: string;
@@ -162,7 +162,7 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
       p6UsOriginAndCompany: 'FAILS — EU company, EU-origin model.',
     },
     excludedReason:
-      'Fails P6 (US origin + company). Deliberate trade: cleanest-privacy vs US-only; US-only wins (ADR-0047).',
+      'Fails P6 (US origin + company). Deliberate trade: cleanest-privacy vs US-only; US-only wins (ADR-0048).',
   },
   {
     id: 'deepseek',
