@@ -58,8 +58,12 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
       p1NoTrainByDefault: 'API inputs/outputs not used for training by default since 2023-03-01.',
       p2Retention: 'Abuse-monitoring logs up to 30 days by default; ZDR available on approval.',
       p3UsResidency: 'US processing to confirm for our account/region.',
-      p4Evidence: { source: 'developers.openai.com/api/docs/guides/your-data', dated: '2026-12-15' },
-      p5GatewayNote: 'Reached via OpenRouter under data_collection:deny + zdr:true (Layer 1 floor).',
+      p4Evidence: {
+        source: 'developers.openai.com/api/docs/guides/your-data',
+        dated: '2026-12-15',
+      },
+      p5GatewayNote:
+        'Reached via OpenRouter under data_collection:deny + zdr:true (Layer 1 floor).',
       p6UsOriginAndCompany: 'US-origin model, US company.',
     },
     candidateSlugs: ['openai/gpt-5-mini', 'openai/gpt-5-nano'],
@@ -76,7 +80,8 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
     status: 'eligible',
     verification: 'preliminary',
     criteria: {
-      p1NoTrainByDefault: 'Billing-enabled (paid) prompts/responses not used to improve/train by default.',
+      p1NoTrainByDefault:
+        'Billing-enabled (paid) prompts/responses not used to improve/train by default.',
       p2Retention: 'Logs kept for a limited period on paid tier; confirm the window.',
       p3UsResidency: 'US processing to confirm.',
       p4Evidence: { source: 'ai.google.dev/gemini-api/docs/logs-policy', dated: '2026-12-15' },
@@ -93,15 +98,23 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
     id: 'meta-llama-us-host',
     label: 'Meta Llama via a US host',
     modelOrigin: { maker: 'Meta', country: 'US' },
-    servingCompany: { name: 'DeepInfra / Fireworks / Together (pick one, via OpenRouter)', country: 'US' },
+    servingCompany: {
+      name: 'DeepInfra / Fireworks / Together (pick one, via OpenRouter)',
+      country: 'US',
+    },
     status: 'eligible',
     verification: 'preliminary',
     criteria: {
-      p1NoTrainByDefault: 'Host-dependent: DeepInfra/Together state no-train by default; verify per host.',
+      p1NoTrainByDefault:
+        'Host-dependent: DeepInfra/Together state no-train by default; verify per host.',
       p2Retention: 'Host-dependent: ZDR-by-default claimed for direct inference; verify per host.',
       p3UsResidency: 'Confirm the chosen host serves from a US datacenter.',
-      p4Evidence: { source: 'docs.together.ai/docs/zero-data-retention; deepinfra.com (terms)', dated: '2026-12-15' },
-      p5GatewayNote: 'Together was named in the Nov 2026 OpenRouter incident — prefer DeepInfra/Fireworks or confirm remediation.',
+      p4Evidence: {
+        source: 'docs.together.ai/docs/zero-data-retention; deepinfra.com (terms)',
+        dated: '2026-12-15',
+      },
+      p5GatewayNote:
+        'Together was named in the Nov 2026 OpenRouter incident — prefer DeepInfra/Fireworks or confirm remediation.',
       p6UsOriginAndCompany: 'US-origin model (Meta); serving company must also be US.',
     },
     candidateSlugs: ['meta-llama/llama-3.3-70b-instruct'],
@@ -122,7 +135,8 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
       p2Retention: 'Bounded; confirm current window.',
       p3UsResidency: 'US processing to confirm.',
       p4Evidence: { source: 'anthropic.com (commercial terms / DPA)', dated: '2026-12-15' },
-      p5GatewayNote: 'Current live provider via OpenRouter; stays the model for high-stakes steps (ADR-0045).',
+      p5GatewayNote:
+        'Current live provider via OpenRouter; stays the model for high-stakes steps (ADR-0045).',
       p6UsOriginAndCompany: 'US-origin model, US company.',
     },
     candidateSlugs: ['anthropic/claude-sonnet-5.5'],
@@ -136,10 +150,14 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
     status: 'excluded',
     verification: 'preliminary',
     criteria: {
-      p1NoTrainByDefault: 'Does NOT train on API data by default (cleanest on privacy) — but P6 fails.',
+      p1NoTrainByDefault:
+        'Does NOT train on API data by default (cleanest on privacy) — but P6 fails.',
       p2Retention: '30-day audit logs; ZDR available.',
       p3UsResidency: 'EU residency.',
-      p4Evidence: { source: 'docs.mistral.ai/admin/monitor-comply/zero-data-retention', dated: '2026-12-15' },
+      p4Evidence: {
+        source: 'docs.mistral.ai/admin/monitor-comply/zero-data-retention',
+        dated: '2026-12-15',
+      },
       p5GatewayNote: 'n/a — excluded upstream of the gateway.',
       p6UsOriginAndCompany: 'FAILS — EU company, EU-origin model.',
     },
@@ -157,7 +175,10 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
       p1NoTrainByDefault: 'No clear API no-train guarantee; training listed as a purpose.',
       p2Retention: 'No published retention limit; no ZDR offering found.',
       p3UsResidency: 'FAILS — data processed/stored in mainland China.',
-      p4Evidence: { source: 'cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html', dated: '2026-12-15' },
+      p4Evidence: {
+        source: 'cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html',
+        dated: '2026-12-15',
+      },
       p5GatewayNote: 'n/a — excluded upstream.',
       p6UsOriginAndCompany: 'FAILS — China origin and company.',
     },
@@ -179,7 +200,8 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
       p5GatewayNote: 'n/a — excluded upstream.',
       p6UsOriginAndCompany: 'FAILS — China origin and company.',
     },
-    excludedReason: 'Fails P3 + P6 (China origin/residency), even if the open weights were US-hosted.',
+    excludedReason:
+      'Fails P3 + P6 (China origin/residency), even if the open weights were US-hosted.',
   },
 ];
 

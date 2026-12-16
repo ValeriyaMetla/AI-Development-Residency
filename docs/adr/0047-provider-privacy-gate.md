@@ -21,8 +21,8 @@ Two facts shape the gate:
 1. **The gateway's own privacy promise can fail in practice.** In November 2026, security firm
    Dragos seeded ~2M canary prompts and found prompt theft and zero-data-retention (ZDR) failures at
    inference hosts reached through OpenRouter; on 2026-11-22 OpenRouter cut ties with three providers
-   (Novita, Phala, Together) and removed 125 endpoints from ZDR eligibility. *(Source: secondary
-   reporting, 2026-11; confirm against OpenRouter's own incident page before relying on specifics.)*
+   (Novita, Phala, Together) and removed 125 endpoints from ZDR eligibility. _(Source: secondary
+   reporting, 2026-11; confirm against OpenRouter's own incident page before relying on specifics.)_
    So a routing-layer "no-train" toggle is a floor, not a guarantee.
 2. **Owner constraint: US only, strict.** The eligible set is limited to providers that are
    US-origin (the model's maker) **and** served by a US-based company **and** process/store data in
@@ -65,6 +65,7 @@ sufficient; the eval + live-price bake-off (Wave 3) still decides the winner.
 ## The US-strict shortlist (preliminary)
 
 **Eligible to screen further:**
+
 - **OpenAI** (GPT family) — US. No training on API data by default since 2023-03-01; 30-day abuse
   retention; ZDR available on approval.
 - **Google Gemini** (paid/billing-enabled tier, Contributor Tier **off**) — US. Paid-tier inputs not
@@ -77,6 +78,7 @@ sufficient; the eval + live-price bake-off (Wave 3) still decides the winner.
   model for high-stakes steps regardless (ADR-0045).
 
 **Excluded by these rules:**
+
 - **Mistral** — EU company (fails P6). Recorded as a deliberate trade: Mistral was the cleanest
   candidate on privacy (EU no-train + ZDR), but the US-origin rule outranks that.
 - **DeepSeek, Alibaba Qwen** — China origin and residency (fail P3 + P6), even if the open weights
@@ -91,7 +93,7 @@ sufficient; the eval + live-price bake-off (Wave 3) still decides the winner.
 - **US data-residency only (any model origin).** Rejected by the owner: harder to defend than
   US-origin, and admits a non-US model on a US server.
 - **Keep Mistral despite EU origin.** Rejected: fails P6; the trade is recorded, not hidden.
-- **Pick the cheaper model now by price/benchmark.** Rejected: ADR-0045 — quality on *our* tasks is
+- **Pick the cheaper model now by price/benchmark.** Rejected: ADR-0045 — quality on _our_ tasks is
   proven by an eval set, not assumed.
 
 ## Consequences
