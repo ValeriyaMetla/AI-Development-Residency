@@ -1,7 +1,14 @@
 # ADR-0046: Keep the relational schema; adopt a knowledge graph only on a real multi-hop need
 
-- **Status:** Proposed
+- **Status:** Superseded by ADR-0047
 - **Date:** 2026-12-01
+
+> **Superseded 2026-12-15 by [ADR-0047](0047-governance-ontology-as-property-graph.md).** This
+> ADR deferred the knowledge graph until a real multi-hop requirement appeared, tested against
+> requirements (YAGNI). That requirement has now been named — the GR-1 grounding walk
+> (`Skill → Category → Rule → Standard / RiskTier`) and the GR-2 impact fan-out — so the graph
+> is adopted in ADR-0047. The reasoning below stands as the record of why the graph was
+> *correctly* deferred until the requirement existed.
 
 ## Context
 
