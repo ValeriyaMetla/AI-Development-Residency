@@ -1,5 +1,7 @@
 # ADR-0028: A run's review decision is made once, through one protected database step; members can no longer set a run's status directly
 
+**Index summary:** A run's review decision is made once, through one protected database step; members can no longer set a run's status directly (supersedes ADR-0020's re-review point; PenTest F-01, F-21)
+
 - **Status:** Accepted
 - **Date:** 2026-11-21
 - **Supersedes in part:** ADR-0020, point 3 ("A later re-review appends a new decision").

@@ -1,5 +1,7 @@
 # ADR-0050: The per-org Skill store — one `skill_definition` table (nullable `org_id` for system Skills) + three child tables, org-scoped RLS, lifecycle modeled, hero grandfathered
 
+**Index summary:** The per-org Skill store: one `skill_definition` table (nullable `org_id` for shared system Skills) + three child tables, org-scoped RLS, lifecycle modeled (status + one active version), hero grandfathered; replaces the in-code `SKILL_DEFS` read (Lane C / D1) _(Proposed)_
+
 - **Status:** Proposed
 - **Date:** 2026-12-17
 - **Relates to:** ADR-0049 (the Skill format this store persists), ADR-0009 (the org-owned `policy`

@@ -1,5 +1,7 @@
 # ADR-0023: Free = full safety net + oversight tools; premium = capacity only; no plan state can disable a safety step
 
+**Index summary:** Free = full safety net + oversight tools; premium = capacity only; no plan state can disable a safety step (Epic 8 / Lane D free-tier line + never-disable invariant + cost-payer attribute for future BYOK)
+
 - **Status:** Accepted
 - **Date:** 2026-11-18
 

@@ -1,5 +1,7 @@
 # ADR-0047: Store the governance ontology as a property graph (`graph_node` + `graph_edge`) in Supabase
 
+**Index summary:** Store the governance ontology as a property graph (`graph_node` + `graph_edge`) in Supabase: the two named queries (GR-1 grounding walk, GR-2 impact fan-out) justify a graph; one store + reused RLS, floor in graph / verdict in code (supersedes ADR-0046) _(Proposed)_
+
 - **Status:** Proposed
 - **Date:** 2026-12-15
 - **Supersedes:** ADR-0046

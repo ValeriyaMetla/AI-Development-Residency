@@ -1,5 +1,7 @@
 # ADR-0004: Repository layout — app in studio/, process docs in docs/, specs in Notion
 
+**Index summary:** Repository layout: app in studio/, process docs in docs/, specs in Notion
+
 - **Status:** Accepted
 - **Date:** 2026-11-08
 

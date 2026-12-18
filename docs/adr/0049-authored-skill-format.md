@@ -1,5 +1,7 @@
 # ADR-0049: Authored governed Skills use a superset of the Agent Skills `SKILL.md` format — portable frontmatter + a structured governance body, with author fields that only *add* safety
 
+**Index summary:** Authored governed Skills use a superset of the Agent Skills `SKILL.md` format: portable frontmatter + a structured governance body, with author fields that only add safety (Lane C / Phase 3; store+RLS is ADR-0050) _(Proposed)_
+
 - **Status:** Proposed
 - **Date:** 2026-12-16
 - **Relates to:** ADR-0003 (Domain-layer placement), ADR-0023 (no plan/feature can disable a safety

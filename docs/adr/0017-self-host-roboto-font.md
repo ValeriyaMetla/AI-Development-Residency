@@ -1,5 +1,7 @@
 # ADR-0017: Self-host the Roboto font via @fontsource instead of next/font/google
 
+**Index summary:** Self-host the Roboto font via @fontsource instead of next/font/google (removes the flaky build-time Google Fonts fetch)
+
 - **Status:** Accepted
 - **Date:** 2026-11-15
 

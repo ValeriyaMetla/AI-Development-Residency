@@ -1,5 +1,7 @@
 # ADR-0019: Move the toolchain and CI to Node 22
 
+**Index summary:** Move the toolchain and CI to Node 22 (silences the supabase Node-20 warning at the source; off EOL-bound Node 20)
+
 - **Status:** Accepted
 - **Date:** 2026-11-16
 

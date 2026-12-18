@@ -1,5 +1,7 @@
 # ADR-0038: Test tooling moves to Vitest 4, and CI blocks on high or critical advisories in every package, dev tooling included
 
+**Index summary:** Test tooling moves to Vitest 4, and CI blocks on high or critical advisories in every package, dev tooling included (PenTest F-16; partly supersedes ADR-0006)
+
 - **Status:** Accepted
 - **Date:** 2026-11-24 (accepted 2026-11-24)
 - **Relates to:** ADR-0006 (this ADR supersedes its "dev-only advisories non-blocking" policy and

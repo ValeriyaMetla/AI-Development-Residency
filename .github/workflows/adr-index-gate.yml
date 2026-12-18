@@ -1,0 +1,43 @@
+name: ADR Index Gate
+
+# Keeps docs/adr/README.md's "## Index" in sync with the ADR files. The index is GENERATED from
+# the files (each ADR owns its `**Index summary:**` line), so parallel branches never collide on
+# the one shared list and a dropped/duplicated row can't ship green. Zero dependencies (just Node),
+# so no install step. Decision recorded in ADR-0053 (the dropped ADR-0047/0048 rows that ci.yml,
+# scoped to studio/, never caught).
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: adr-index-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  adr-index-check:
+    name: ADR index — in sync with the files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the ADR index is generated, not drifted
+        run: node scripts/adr-index-gate.mjs check
+
+  adr-index-gate-selftest:
+    name: ADR index — gate self-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the gate catches a drifted index
+        run: node --test scripts/adr-index-gate.test.mjs

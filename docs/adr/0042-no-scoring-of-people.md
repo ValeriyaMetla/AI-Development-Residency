@@ -1,5 +1,7 @@
 # ADR-0042: The Studio never uses AI to score, rank, or predict outcomes about people
 
+**Index summary:** The Studio never uses AI to score, rank, or predict outcomes about people: records the affirmative no-person-scoring product promise (EU AI Act Art. 5 / responsible-AI third rail) and the dedicated `euaiact-no-scoring` catalog row; names the policy-baseline, Co-Pilot (ADR-0010), and review (ADR-0036) enforcement points _(refined by ADR-0043)_
+
 - **Status:** Accepted (refined by ADR-0043)
 - **Date:** 2026-11-25
 

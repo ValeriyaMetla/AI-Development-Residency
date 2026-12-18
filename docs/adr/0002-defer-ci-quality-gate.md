@@ -1,5 +1,7 @@
 # ADR-0002: Defer the CI quality gate to the app-building weeks
 
+**Index summary:** Defer the CI quality gate to the app-building weeks _(superseded by ADR-0006)_
+
 - **Status:** Superseded by [ADR-0006](0006-ci-quality-gate.md)
 - **Date:** 2026-10-28
 

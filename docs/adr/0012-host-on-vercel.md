@@ -1,5 +1,7 @@
 # ADR-0012: Host and deploy on Vercel
 
+**Index summary:** Host and deploy on Vercel
+
 ## Date and status
 November 14, 2026. Accepted.
 

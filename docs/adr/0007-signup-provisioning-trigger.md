@@ -1,5 +1,7 @@
 # ADR-0007: Provision org + profile at sign-up via a SECURITY DEFINER trigger
 
+**Index summary:** Provision org + profile at sign-up via a SECURITY DEFINER trigger
+
 - **Status:** Accepted
 - **Date:** 2026-11-12
 

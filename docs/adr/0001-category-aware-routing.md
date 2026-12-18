@@ -1,5 +1,7 @@
 # ADR-0001: Skill routing is a forced, category-aware check
 
+**Index summary:** Skill routing is a forced, category-aware check
+
 - **Status:** Accepted
 - **Date:** 2026-10-28
 

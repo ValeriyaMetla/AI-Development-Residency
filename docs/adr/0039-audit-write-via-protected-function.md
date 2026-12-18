@@ -1,5 +1,7 @@
 # ADR-0039: Audit events are written only through one protected database step; app users lose all direct insert, and approval events come only from the review step
 
+**Index summary:** Audit events are written only through one protected database step; app users lose all direct insert, and approval events come only from the review step (PenTest F-14; supersedes ADR-0026 points 1–2)
+
 - **Status:** Accepted
 - **Date:** 2026-11-24
 - **Supersedes in part:** ADR-0026, points 1–2 (app users may insert the audit

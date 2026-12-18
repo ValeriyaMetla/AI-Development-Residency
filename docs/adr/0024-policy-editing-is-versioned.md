@@ -1,5 +1,7 @@
 # ADR-0024: Editing a policy publishes a new version; rules are never mutated in place
 
+**Index summary:** Editing a policy publishes a new version; rules are never mutated in place (baseline rules locked)
+
 - **Status:** Accepted
 - **Date:** 2026-11-18
 

@@ -1,5 +1,7 @@
 # ADR-0046: Keep the relational schema; adopt a knowledge graph only on a real multi-hop need
 
+**Index summary:** Keep the relational Supabase schema as the source of truth for the governance relationships; adopt a knowledge graph only on a real multi-hop requirement (YAGNI, tested against requirements) _(Superseded by ADR-0047)_
+
 - **Status:** Superseded by ADR-0047
 - **Date:** 2026-12-01
 

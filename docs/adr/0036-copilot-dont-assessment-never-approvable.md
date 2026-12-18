@@ -1,5 +1,7 @@
 # ADR-0036: A Co-Pilot assessment that advises against a use can never be approved
 
+**Index summary:** A Co-Pilot assessment that advises against a use can never be approved: `review_task_run` refuses `approved` for a "don't" assessment; "Don't go ahead" still works (changes ADR-0028's review rule only)
+
 - **Status:** Accepted
 - **Date:** 2026-11-23
 - **Changes:** ADR-0028's review rule, in one way only: `review_task_run` now refuses `approved`

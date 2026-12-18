@@ -1,5 +1,7 @@
 # ADR-0022: A reviewer may edit a flagged draft; edits append a new output version and provenance reflects human involvement
 
+**Index summary:** A reviewer may edit a flagged draft; edits append a new output version and provenance reflects human involvement (supersedes ADR-0020's no-edit scope)
+
 - **Status:** Accepted
 - **Date:** 2026-11-18
 

@@ -1,5 +1,7 @@
 # ADR-0041: Team invites — join an existing org via a hashed single-use token consumed by the invite-aware sign-up trigger
 
+**Index summary:** Team invites: a leader invites a teammate via a hashed, single-use, email-bound token consumed by the invite-aware sign-up trigger, joining the inviter's org as a `frontline_doer` (new `org_invite` table with deny-all RLS; extends ADR-0007)
+
 - **Status:** Accepted
 - **Date:** 2026-11-25
 

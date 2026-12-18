@@ -1,5 +1,7 @@
 # ADR-0008: Standards library data model — `standard` + `standard_rule` as a read-only catalog
 
+**Index summary:** Standards library data model: `standard` + `standard_rule` as a read-only catalog
+
 - **Status:** Accepted
 - **Date:** 2026-11-13
 

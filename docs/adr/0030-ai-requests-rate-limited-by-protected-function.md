@@ -1,5 +1,7 @@
 # ADR-0030: AI requests are rate-limited by one protected database step that counts and records each request, and refuses when unsure
 
+**Index summary:** AI requests are rate-limited by one protected database step that counts and records each request, and refuses when unsure (PenTest F-02; the run cap now fails closed)
+
 - **Status:** Accepted
 - **Date:** 2026-11-22
 - **Relates to:** ADR-0023 (free tier = capacity only). Its decisions still stand; this ADR changes
