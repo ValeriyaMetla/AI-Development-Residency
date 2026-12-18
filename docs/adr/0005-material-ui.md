@@ -1,5 +1,7 @@
 # ADR-0005: Use Material UI as the UI component library (supersedes Build-Plan ADR-33)
 
+**Index summary:** Use Material UI as the UI component library (supersedes Build-Plan ADR-33)
+
 ## Date and status
 November 8, 2026. Accepted. (Supersedes Build-Plan ADR-33 — Tailwind + shadcn/ui.)
 

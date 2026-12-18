@@ -1,5 +1,7 @@
 # ADR-0010: Governance Co-Pilot — transparent risk-tiering as deterministic Domain code
 
+**Index summary:** Governance Co-Pilot: transparent risk-tiering as deterministic Domain code
+
 - **Status:** Accepted
 - **Date:** 2026-11-14
 

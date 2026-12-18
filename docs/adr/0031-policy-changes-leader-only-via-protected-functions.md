@@ -1,5 +1,7 @@
 # ADR-0031: Only an Accountable Leader can change an organization's policy, and activation happens in one protected all-or-nothing step
 
+**Index summary:** Only an Accountable Leader can change an organization's policy, and activation happens in one protected all-or-nothing step (PenTest F-03, F-18; also closes direct rule inserts into the active policy)
+
 - **Status:** Accepted
 - **Date:** 2026-11-22
 - **Relates to:** ADR-0009 (policy data model), ADR-0024 (editing publishes a new version).

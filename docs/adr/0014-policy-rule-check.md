@@ -1,5 +1,7 @@
 # ADR-0014: Policy rule-check is deterministic, category-driven code — not an LLM judge
 
+**Index summary:** Policy rule-check is deterministic, category-driven code (not an LLM judge)
+
 - **Status:** Accepted
 - **Date:** 2026-11-14
 

@@ -1,5 +1,7 @@
 # ADR-0048: Screen model providers with a privacy gate — US-origin, no-train, US-resident — enforced by a vetted allowlist over a ZDR/no-train routing floor
 
+**Index summary:** Screen model providers with a privacy gate (US-origin + no-train + US data residency), enforced by an app-owned vetted allowlist over a ZDR/no-train routing floor; defense-in-depth after the Nov 2026 OpenRouter provider incident; eligibility only, the model is still chosen by the Wave 3 eval _(Proposed)_
+
 - **Status:** Proposed
 - **Date:** 2026-12-15
 - **Relates to:** ADR-0044 (OpenRouter gateway), ADR-0045 (model-per-task routing),

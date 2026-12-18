@@ -1,5 +1,7 @@
 # ADR-0027: When an active policy's rules can't be read, a run degrades to baseline, discloses it, and is forced to human review
 
+**Index summary:** When an active policy's rules can't be read, a run degrades to baseline, discloses it, and is forced to human review
+
 - **Status:** Accepted
 - **Date:** 2026-11-18
 

@@ -1,5 +1,7 @@
 # ADR-0020: Human-approval gate — a flagged run is cleared by an org member's recorded approve/reject decision
 
+**Index summary:** Human-approval gate: a flagged run is cleared by an org member's recorded, append-only approve/reject decision
+
 - **Status:** Accepted
 - **Date:** 2026-11-18
 

@@ -1,5 +1,7 @@
 # ADR-0029: The no-login demo renders from fixed sample data in code and never touches the database
 
+**Index summary:** The no-login demo renders from fixed sample data in code and never touches the database
+
 - **Status:** Accepted
 - **Date:** 2026-11-22
 

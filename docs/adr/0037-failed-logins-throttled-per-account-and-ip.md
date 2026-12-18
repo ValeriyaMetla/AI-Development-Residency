@@ -1,5 +1,7 @@
 # ADR-0037: Repeated failed logins are throttled by one protected counter — per account (escalating) and per IP
 
+**Index summary:** Repeated failed logins are throttled by one protected counter — per account (escalating) and per IP
+
 - **Status:** Accepted
 - **Date:** 2026-11-23
 - **Relates to:** ADR-0030 / ADR-0034 (same protected-counter pattern; reuses the `anon`-execute

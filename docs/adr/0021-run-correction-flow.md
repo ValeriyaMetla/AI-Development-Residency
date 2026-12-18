@@ -1,5 +1,7 @@
 # ADR-0021: Entry correction is an additive, append-only annotation on a run — never an edit of the original record
 
+**Index summary:** Entry correction is an additive, append-only annotation on a run — never an edit of the original record
+
 - **Status:** Accepted
 - **Date:** 2026-11-18
 

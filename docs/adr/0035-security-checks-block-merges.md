@@ -1,5 +1,7 @@
 # ADR-0035: Security checks block merges — static database-permission tests and CodeQL run in CI, a ruleset on `main` requires them, and a real-database test job is deferred
 
+**Index summary:** Security checks block merges: static database-permission tests and CodeQL run in CI, a ruleset on `main` requires them (no bypass), and a real-database test job is deferred (PenTest F-17; partly supersedes ADR-0016's "no branch protection")
+
 - **Status:** Accepted
 - **Date:** 2026-11-23 (accepted 2026-11-23)
 - **Relates to:** ADR-0006 (CI quality gate), ADR-0016 (CI is credential-free; this ADR supersedes

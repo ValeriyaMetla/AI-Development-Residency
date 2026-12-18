@@ -1,5 +1,7 @@
 # ADR-0045: Choose the model per task — a three-bin routing map, enforcement stays deterministic
 
+**Index summary:** Choose the model per task via a three-bin map (no model for deterministic enforcement · cheaper model for low-stakes talk · Claude for self-critique + final governed output); enforcement stays model-independent, cheaper model validated by an eval set next week _(Proposed)_
+
 - **Status:** Proposed
 - **Date:** 2026-12-01
 
