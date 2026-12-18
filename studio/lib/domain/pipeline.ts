@@ -10,7 +10,7 @@ import {
 import { getActivePolicy, getPolicyRulesOrNull } from '@/lib/data/policy';
 import { ruleCheck, mostSevere, type GuardrailResult } from '@/lib/domain/guardrails';
 import { withPolicyContext } from '@/lib/domain/policy-context';
-import { getSkillDef } from '@/lib/domain/skills';
+import { getSkillDefinitionByKey } from '@/lib/data/skills';
 import { redactPii, piiSummary, type PiiFinding, type PiiCategory } from '@/lib/domain/pii';
 import { riskyUseFinding, detectRiskyUse } from '@/lib/domain/risky-use';
 import { AI_PROVENANCE } from '@/lib/domain/provenance';
@@ -69,11 +69,11 @@ export async function runGovernedSkill(params: {
   // policy is read fresh on every run, so editing/re-activating a policy propagates to the
   // next run with no redeploy.
   const skill = await getSkillByKey(skillKey);
-  const skillDef = getSkillDef(skillKey);
+  const skillDef = await getSkillDefinitionByKey(skillKey);
   if (!skill || !skillDef) {
     return { status: 'blocked', message: 'Unknown Skill.' };
   }
-  const basePrompt = skillDef.basePrompt;
+  const basePrompt = skillDef.instructions;
   const activePolicy = await getActivePolicy(orgId);
   // Tell a genuine read FAILURE from an empty/absent policy (ADR-0027): getPolicyRulesOrNull returns
   // null only on error. An active policy whose rules can't be read must NOT run as if it had no rules
@@ -183,7 +183,7 @@ export async function runGovernedSkill(params: {
   // response we FAIL CLOSED to human review (ADR-0014). The model NEVER gets the last word — the
   // deterministic rule-check below is the backstop.
   const critiqueRaw = await draftWithClaude(
-    buildCritiquePrompt(basePrompt, policyRules, skillDef.critiqueCriteria),
+    buildCritiquePrompt(basePrompt, policyRules, skillDef.doneCriteria),
     draft.text,
   );
   let finalText = draft.text;

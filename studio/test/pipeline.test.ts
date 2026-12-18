@@ -18,10 +18,12 @@ vi.mock('@/lib/data/runs', () => ({
   writeAuditEvent: vi.fn(),
 }));
 vi.mock('@/lib/data/policy', () => ({ getActivePolicy: vi.fn(), getPolicyRulesOrNull: vi.fn() }));
+vi.mock('@/lib/data/skills', () => ({ getSkillDefinitionByKey: vi.fn() }));
 
 import { draftWithClaude } from '@/lib/data/claude';
 import { getSkillByKey, createTaskRun, saveGuardrailCheck, writeAuditEvent } from '@/lib/data/runs';
 import { getActivePolicy, getPolicyRulesOrNull } from '@/lib/data/policy';
+import { getSkillDefinitionByKey } from '@/lib/data/skills';
 import { runGovernedSkill } from '@/lib/domain/pipeline';
 
 type Rule = { ruleText: string; category: string };
@@ -60,6 +62,12 @@ const RUN = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getSkillByKey).mockResolvedValue({ id: 'skill1', name: 'Draft a thank-you note' });
+  vi.mocked(getSkillDefinitionByKey).mockResolvedValue({
+    key: 'draft_thank_you',
+    instructions: 'You help a small nonprofit write a short, warm, sincere thank-you note.',
+    doneCriteria: 'The note must sound warm, sincere, and personal.',
+    categoryHints: ['data-protection', 'human-oversight', 'transparency-provenance'],
+  });
   vi.mocked(createTaskRun).mockResolvedValue('run1');
   vi.mocked(draftWithClaude).mockImplementation(async (system: string) =>
     system.includes('Challenger')

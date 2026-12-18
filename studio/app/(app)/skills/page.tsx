@@ -5,6 +5,7 @@ import Link from '@mui/material/Link';
 import NextLink from 'next/link';
 import { listRunnableSkills, getMyOrgId } from '@/lib/data/runs';
 import { getActivePolicy, getPolicyRules } from '@/lib/data/policy';
+import { getSkillCategories } from '@/lib/data/skills';
 import SkillRunner from './skill-runner';
 
 /**
@@ -16,6 +17,8 @@ import SkillRunner from './skill-runner';
  */
 export default async function SkillsPage() {
   const skills = await listRunnableSkills();
+  // Relevant policy categories per Skill, from the store (ADR-0050), for the in-context rules panel.
+  const categoriesByKey = await getSkillCategories();
   const orgId = await getMyOrgId();
   const activePolicy = orgId ? await getActivePolicy(orgId) : null;
   const policyRules = activePolicy ? await getPolicyRules(activePolicy.id) : [];
@@ -49,7 +52,7 @@ export default async function SkillsPage() {
         </Alert>
       ) : null}
 
-      <SkillRunner skills={skills} policyRules={ruleGuidance} />
+      <SkillRunner skills={skills} policyRules={ruleGuidance} categoriesByKey={categoriesByKey} />
     </Box>
   );
 }

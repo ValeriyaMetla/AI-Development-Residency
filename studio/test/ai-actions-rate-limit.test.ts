@@ -16,6 +16,7 @@ vi.mock('@/lib/data/entitlements', () => ({
 }));
 vi.mock('@/lib/domain/copilot-pipeline', () => ({ runCopilotAssessment: vi.fn() }));
 vi.mock('@/lib/domain/pipeline', () => ({ runGovernedSkill: vi.fn() }));
+vi.mock('@/lib/data/skills', () => ({ getSkillDefinitionByKey: vi.fn() }));
 
 import { getCurrentUser } from '@/lib/data/supabase/server';
 import { getMyOrgId } from '@/lib/data/runs';
@@ -23,6 +24,7 @@ import { claimAiRequest } from '@/lib/data/rate-limit';
 import { getOrgEntitlement, countOrgRunsThisMonth } from '@/lib/data/entitlements';
 import { runCopilotAssessment } from '@/lib/domain/copilot-pipeline';
 import { runGovernedSkill } from '@/lib/domain/pipeline';
+import { getSkillDefinitionByKey } from '@/lib/data/skills';
 import { RATE_LIMIT_MESSAGES } from '@/lib/domain/rate-limit';
 import { FREE_MONTHLY_RUN_CAP } from '@/lib/domain/entitlements';
 import { assessUse } from '@/app/(app)/copilot/actions';
@@ -45,6 +47,12 @@ beforeEach(() => {
   vi.mocked(countOrgRunsThisMonth).mockResolvedValue(3);
   vi.mocked(runCopilotAssessment).mockResolvedValue(COPILOT_DONE);
   vi.mocked(runGovernedSkill).mockResolvedValue(SKILL_DONE);
+  // The reject-unknown pre-check now reads the store: the hero resolves, anything else is unknown.
+  vi.mocked(getSkillDefinitionByKey).mockImplementation(async (key: string) =>
+    key === 'draft_thank_you'
+      ? { key, instructions: 'x', doneCriteria: 'y', categoryHints: [] }
+      : null,
+  );
 });
 
 describe('assessUse (Co-Pilot) — rate-limit gate', () => {

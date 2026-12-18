@@ -57,9 +57,12 @@ const STATUS_CHIP: Record<
 export default function SkillRunner({
   skills,
   policyRules = [],
+  categoriesByKey = {},
 }: {
   skills: RunnableSkill[];
   policyRules?: RuleGuidance[];
+  /** Relevant policy categories per Skill key, from the store (ADR-0050) — display-only. */
+  categoriesByKey?: Record<string, string[]>;
 }) {
   const [skillKey, setSkillKey] = useState(skills[0]?.key ?? '');
   const [input, setInput] = useState('');
@@ -74,7 +77,7 @@ export default function SkillRunner({
 
   const hint = INPUT_HINTS[skillKey] ?? DEFAULT_HINT;
   const multiple = skills.length > 1;
-  const rules = applicableRules(skillKey, policyRules);
+  const rules = applicableRules(categoriesByKey[skillKey] ?? [], policyRules);
   // In-the-moment heads-up: the pure detector runs live on what the Doer has typed, so they see it
   // before submitting. Non-blocking — it never stops the run (Epic 5 "in-the-moment PII warning").
   const livePii = detectPii(input);
