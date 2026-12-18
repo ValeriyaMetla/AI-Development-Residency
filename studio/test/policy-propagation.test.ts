@@ -100,6 +100,7 @@ vi.mock('@/lib/data/runs', () => ({
   saveGuardrailCheck: vi.fn(),
   writeAuditEvent: vi.fn(),
 }));
+vi.mock('@/lib/data/skills', () => ({ getSkillDefinitionByKey: vi.fn() }));
 // Accept-a-suggestion path (ADR-0025): the surfaced suggestion and the decision write are edges here;
 // the publish + next-run read go through the real code and the in-memory policy store.
 vi.mock('@/lib/domain/rule-suggestion-service', () => ({ getRuleSuggestions: vi.fn() }));
@@ -107,6 +108,7 @@ vi.mock('@/lib/data/suggestions', () => ({ recordSuggestionDecision: vi.fn(async
 
 import { draftWithClaude } from '@/lib/data/claude';
 import { getSkillByKey, createTaskRun } from '@/lib/data/runs';
+import { getSkillDefinitionByKey } from '@/lib/data/skills';
 import {
   createPolicy,
   insertPolicyRules,
@@ -199,6 +201,12 @@ beforeEach(() => {
 
   let runSeq = 0;
   vi.mocked(getSkillByKey).mockResolvedValue({ id: 'skill1', name: 'Draft a thank-you note' });
+  vi.mocked(getSkillDefinitionByKey).mockResolvedValue({
+    key: 'draft_thank_you',
+    instructions: 'You help a small nonprofit write a short, warm, sincere thank-you note.',
+    doneCriteria: 'The note must sound warm, sincere, and personal.',
+    categoryHints: ['data-protection', 'human-oversight', 'transparency-provenance'],
+  });
   vi.mocked(createTaskRun).mockImplementation(async () => `run-${++runSeq}`);
   vi.mocked(draftWithClaude).mockImplementation(async (system: string) => {
     if (system.includes('Challenger')) {

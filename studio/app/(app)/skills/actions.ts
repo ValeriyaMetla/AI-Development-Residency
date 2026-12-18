@@ -4,7 +4,7 @@ import { getCurrentUser } from '@/lib/data/supabase/server';
 import { getMyOrgId } from '@/lib/data/runs';
 import { getOrgEntitlement, countOrgRunsThisMonth } from '@/lib/data/entitlements';
 import { claimAiRequest } from '@/lib/data/rate-limit';
-import { getSkillDef } from '@/lib/domain/skills';
+import { getSkillDefinitionByKey } from '@/lib/data/skills';
 import { resolveEntitlement } from '@/lib/domain/entitlements';
 import { RATE_LIMIT_MESSAGES, rateLimitDecision } from '@/lib/domain/rate-limit';
 import { runGovernedSkill, type RunResult } from '@/lib/domain/pipeline';
@@ -25,9 +25,10 @@ export async function runSkill(
     return { status: 'blocked', message: 'You must be signed in.' };
   }
 
-  // Validate the Skill key against the registry before touching the pipeline (don't pass through
-  // arbitrary input as a skill key).
-  if (!getSkillDef(skillKey)) {
+  // Validate the Skill key against the store before touching the pipeline (don't pass arbitrary
+  // input through as a skill key, and don't let it claim a rate-limit slot). RLS scopes this to the
+  // caller's readable Skills — the shared system Skills plus their own org (ADR-0050).
+  if (!(await getSkillDefinitionByKey(skillKey))) {
     return { status: 'blocked', message: 'Unknown Skill.' };
   }
 
