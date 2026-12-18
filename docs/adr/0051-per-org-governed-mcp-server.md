@@ -1,5 +1,7 @@
 # ADR-0051: Serve each org's Skills as tools on a per-org governed MCP server, executed server-side through the existing pipeline
 
+**Index summary:** Serve each org's Skills as tools on a per-org governed MCP server (Streamable HTTP), run server-side through the existing governed pipeline — not the beta "Skills over MCP" extension; OAuth 2.1 per-org + audience-bound from the start; endpoint=Service / dispatch=Domain / outbound=Data-Source (Leak Test); external serving stays disabled until the 4d external human-gate (NFR-S8/S10/SEC12) _(Proposed)_
+
 - **Status:** Proposed
 - **Date:** 2026-12-18
 
