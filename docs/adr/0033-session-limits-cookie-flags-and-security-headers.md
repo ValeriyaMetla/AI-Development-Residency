@@ -1,5 +1,7 @@
 # ADR-0033: Sessions end after 24 hours or 1 hour idle (app-side), the session cookie is HttpOnly and Secure, and every response carries a script-strict content security policy and hardening headers
 
+**Index summary:** Sessions end after 24 hours or 1 hour idle (app-side), the session cookie is HttpOnly and Secure, and every response carries a script-strict content security policy and hardening headers (PenTest F-05, F-06, F-09; corrects SR-08/09 to current NIST AAL2)
+
 - **Status:** Accepted
 - **Date:** 2026-11-23
 - **Relates to:** ADR-0003 (layers), ADR-0012 (Vercel hosting), ADR-0013 (Supabase auth), ADR-0029

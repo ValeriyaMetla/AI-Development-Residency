@@ -1,5 +1,7 @@
 # ADR-0013: Use Supabase for database, auth, and row-level security
 
+**Index summary:** Use Supabase for database, auth, and row-level security
+
 ## Date and status
 November 14, 2026. Accepted.
 

@@ -1,5 +1,7 @@
 # ADR-0009: Policy-seed data model — org-owned `policy` / `policy_rule` / `policy_seed_response`
 
+**Index summary:** Policy-seed data model: org-owned `policy` / `policy_rule` / `policy_seed_response`
+
 - **Status:** Accepted
 - **Date:** 2026-11-13
 

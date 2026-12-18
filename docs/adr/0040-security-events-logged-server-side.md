@@ -1,5 +1,7 @@
 # ADR-0040: Failed sign-ins and refused access are logged as structured server-side security events (no new table)
 
+**Index summary:** Failed sign-ins and refused access are logged as structured server-side security events, with no new table
+
 - **Status:** Accepted
 - **Date:** 2026-11-24
 - **Relates to:** ADR-0037 (login lockout — the failed-login point this logs at; reuses its

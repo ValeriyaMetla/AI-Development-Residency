@@ -1,5 +1,7 @@
 # ADR-0043: Refine ADR-0042 — AI must not make the determination about a person, but may support human-governed prioritization
 
+**Index summary:** Refines ADR-0042: AI must not make or predict the determination about a person (eligibility, risk, deservingness, who-gets-help), but may support a human-run, explicitly-governed prioritization — aligned to EU AI Act Art. 5 (no social scoring) + Art. 14 (human oversight); the Co-Pilot's existing judgesPerson flag + human-review mitigation already encodes it
+
 - **Status:** Accepted
 - **Date:** 2026-11-25
 - **Refines:** ADR-0042 (narrows the prohibition's scope; ADR-0042 otherwise stands)

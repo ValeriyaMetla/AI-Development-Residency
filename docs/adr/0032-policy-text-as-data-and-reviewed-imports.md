@@ -1,5 +1,7 @@
 # ADR-0032: Policy text reaches the AI as marked data, command-like rules are flagged, and an import is a reviewed draft that always keeps the safety rules
 
+**Index summary:** Policy text reaches the AI as marked data, command-like rules are flagged, and an import is a reviewed draft that always keeps the safety rules (PenTest F-20, F-08)
+
 - **Status:** Accepted
 - **Date:** 2026-11-22
 - **Relates to:** ADR-0015 (self-critique pass), ADR-0018 (baseline safety), ADR-0024 (editing

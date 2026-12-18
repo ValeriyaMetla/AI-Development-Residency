@@ -1,5 +1,7 @@
 # ADR-0044: Route all model calls through the OpenRouter AI gateway
 
+**Index summary:** Route all model calls through the OpenRouter AI gateway: one swappable Data-Source seam (keeps ADR-0003's one-module invariant), key server-side only, wired Claude-first this week with the cheaper-model swap deferred to ADR-0045 _(Accepted 2026-12-02)_
+
 - **Status:** Accepted
 - **Date:** 2026-12-01 (Accepted 2026-12-02)
 

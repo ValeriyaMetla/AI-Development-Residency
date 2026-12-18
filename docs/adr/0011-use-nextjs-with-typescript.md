@@ -1,5 +1,7 @@
 # ADR-0011: Use Next.js (App Router) with TypeScript
 
+**Index summary:** Use Next.js (App Router) with TypeScript
+
 ## Date and status
 November 14, 2026. Accepted.
 

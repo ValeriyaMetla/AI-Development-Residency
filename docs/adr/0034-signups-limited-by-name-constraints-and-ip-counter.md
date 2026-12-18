@@ -1,5 +1,7 @@
 # ADR-0034: Sign-ups are limited by name-length constraints and one protected per-IP counter, refusing before an account is created
 
+**Index summary:** Sign-ups are limited by name-length constraints and one protected per-IP counter, refusing before an account is created
+
 - **Status:** Accepted
 - **Date:** 2026-11-23
 - **Relates to:** ADR-0007 (every sign-up auto-creates an org + Accountable-Leader profile via

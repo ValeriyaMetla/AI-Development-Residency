@@ -1,5 +1,7 @@
 # ADR-0003: Internal server code follows Service → Domain → Data-Source layers
 
+**Index summary:** Internal server code follows Service → Domain → Data-Source layers
+
 - **Status:** Accepted
 - **Date:** 2026-11-08
 

@@ -1,5 +1,7 @@
 # ADR-0018: With no active policy, a governed run proceeds on baseline safety (it does not block)
 
+**Index summary:** With no active policy, a governed run proceeds on baseline safety (discloses, does not block)
+
 - **Status:** Accepted
 - **Date:** 2026-11-16
 

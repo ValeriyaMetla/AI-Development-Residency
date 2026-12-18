@@ -1,5 +1,7 @@
 # ADR-0015: Self-critique is a model-based "Challenger" pass with a bounded re-draft, behind the deterministic rule-check
 
+**Index summary:** Self-critique is a model-based Challenger pass with a bounded re-draft, behind the deterministic rule-check
+
 - **Status:** Accepted
 - **Date:** 2026-11-15
 

@@ -1,5 +1,7 @@
 # ADR-0025: Rule suggestions are deterministic, read from audit metadata, deduped by a recorded leader decision, and accepted as a new policy version
 
+**Index summary:** Rule suggestions are deterministic, read from audit metadata, deduped by a recorded leader decision, and accepted as a new policy version
+
 - **Status:** Accepted
 - **Date:** 2026-11-18
 
