@@ -202,6 +202,15 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
         )}
       </Box>
 
+      {/* What the advice is grounded in — moved up near the top where it's seen (card CP-3). Honest
+          wording for today: the verdict is grounded in the standards engine, and the org policy where
+          it applies — NOT a per-rule policy check (that claim lands with the Wave-2 grounding fix). */}
+      <Typography variant="caption" color="text.secondary">
+        {r.policyApplied
+          ? 'Grounded in recognized AI standards and your organization’s policy.'
+          : 'Grounded in recognized AI standards (you haven’t set an org policy yet).'}
+      </Typography>
+
       {r.saferWay && (
         <Box>
           <Typography variant="subtitle1" gutterBottom>
@@ -258,11 +267,10 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
       </Accordion>
 
       <Divider />
+      {/* Disclosure kept (responsible-AI): AI involvement + a person decides. The "governance advice"
+          marketing lead-in is dropped, and the grounding line moved up (card CP-3). */}
       <Typography variant="caption" color="text.secondary">
-        AI-assisted governance advice — a person decides.
-        {r.policyApplied
-          ? ' Checked against your organization’s active policy.'
-          : ' Grounded in baseline standards (you haven’t set an org policy yet).'}
+        AI-assisted — a person decides.
       </Typography>
     </Box>
   );
