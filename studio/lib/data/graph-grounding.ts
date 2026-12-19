@@ -100,3 +100,42 @@ export async function getRuleImpact(ruleCode: string): Promise<RuleImpact[]> {
     useCaseLabel: row.use_case_label,
   }));
 }
+
+/** A catalog rule as grounding material — NO DB id (citation grounding only, not policy writes). */
+export type CatalogRule = {
+  code: string;
+  category: string;
+  riskTier: string;
+  citation: string;
+  standardName: string;
+};
+
+type CatalogRuleRow = {
+  code: string;
+  category: string;
+  risk_tier: string;
+  citation: string;
+  standard_name: string;
+};
+
+/**
+ * The whole global governance catalog, read FROM THE GRAPH, for catalog-wide citation grounding
+ * (the Co-Pilot floor) — so the Co-Pilot and per-skill grounding share one source. Returns [] on
+ * error (fail-closed: an empty floor makes the Co-Pilot refuse). Carries no standard_rule.id, so
+ * callers that need the id (policy seed/publish) stay on getAllStandardRules.
+ */
+export async function getCatalogRulesFromGraph(): Promise<CatalogRule[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('graph_catalog_rules');
+  if (error) {
+    console.error('getCatalogRulesFromGraph failed:', error.message);
+    return [];
+  }
+  return ((data as CatalogRuleRow[] | null) ?? []).map((row) => ({
+    code: row.code,
+    category: row.category,
+    riskTier: row.risk_tier,
+    citation: row.citation,
+    standardName: row.standard_name,
+  }));
+}
