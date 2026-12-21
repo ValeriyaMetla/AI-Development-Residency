@@ -79,9 +79,9 @@ describe('computeGrounding', () => {
 
 describe('toCitations', () => {
   it('resolves rule nodes to standard-sourced citations (code never from the model)', () => {
-    expect(toCitations([rule({ ruleCode: 'euaiact-disclose-ai', citation: 'EU AI Act Art. 50' })])).toEqual([
-      { code: 'euaiact-disclose-ai', text: 'EU AI Act Art. 50', source: 'standard' },
-    ]);
+    expect(
+      toCitations([rule({ ruleCode: 'euaiact-disclose-ai', citation: 'EU AI Act Art. 50' })]),
+    ).toEqual([{ code: 'euaiact-disclose-ai', text: 'EU AI Act Art. 50', source: 'standard' }]);
   });
 
   it('is empty for no rules', () => {
