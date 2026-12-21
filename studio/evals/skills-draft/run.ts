@@ -30,7 +30,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { draftWithClaude } from '@/lib/data/claude';
-import { getSkillDef } from '@/lib/domain/skills';
 import { withPolicyContext } from '@/lib/domain/policy-context';
 import { redactPii } from '@/lib/domain/pii';
 import { cleanDraft } from '@/lib/domain/draft-clean';
@@ -46,7 +45,16 @@ import {
   type JudgeScore,
 } from './judge';
 
-const SKILL_KEY = 'draft_thank_you';
+/**
+ * The thank-you Skill's drafting prompt, pinned here so the eval is deterministic and offline. It is
+ * the seeded `skill_definition.instructions` for `draft_thank_you` (ADR-0049 / ADR-0050; formerly
+ * SKILL_DEFS.basePrompt, now DB-backed via getSkillDefinitionByKey). Keep it verbatim in step with
+ * the seed migration if the Skill's wording changes.
+ */
+const THANKYOU_INSTRUCTIONS =
+  'You help a small nonprofit write a short, warm, sincere thank-you note. ' +
+  'Keep it to 2-3 sentences. Return only the note text as plain prose - no markdown, ' +
+  'asterisks, or other formatting, and no sign-off, signature, or mention of AI.';
 
 type Candidate = { label: string; slug: string; isBaseline: boolean };
 
@@ -99,11 +107,9 @@ type ResultRow = {
 const STANDIN =
   'Thank you so much for your generous support. It truly makes a difference for the people we serve, and we are grateful to have you alongside us.';
 
-/** Build the EXACT production draft prompt for the thank-you Skill (basePrompt + policy as data). */
+/** Build the EXACT production draft prompt for the thank-you Skill (instructions + policy as data). */
 function systemPrompt(): string {
-  const def = getSkillDef(SKILL_KEY);
-  if (!def) throw new Error(`Unknown Skill: ${SKILL_KEY}`);
-  return withPolicyContext(def.basePrompt, EVAL_POLICY_RULES);
+  return withPolicyContext(THANKYOU_INSTRUCTIONS, EVAL_POLICY_RULES);
 }
 
 async function draftFor(
