@@ -12,6 +12,7 @@ import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
+import Collapse from '@mui/material/Collapse';
 import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
@@ -25,6 +26,7 @@ import {
 } from '@/lib/domain/copilot';
 import { COPILOT_QUESTIONS, NONE_APPLY_ERROR, NONE_APPLY_LABEL } from './copilot-questions';
 import type { CopilotAssessmentResult } from '@/lib/domain/copilot-pipeline';
+import type { Citation } from '@/lib/domain/copilot-grounding';
 import { VERDICT_TITLES } from '@/lib/domain/copilot-review';
 
 // Titles are shared with the Human Review screen (`VERDICT_TITLES`), so both say the same words.
@@ -247,22 +249,16 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
           {r.reasons.map((reason) => (
             <Box key={reason.signalKey}>
               <Typography variant="body2">{reason.plainText}</Typography>
-              {reason.citations.map((c) => (
-                <Typography
-                  key={c.code}
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ display: 'block' }}
-                >
-                  Source: {c.text}
-                </Typography>
-              ))}
+              <StandardCitations citations={reason.citations} idBase={reason.signalKey} />
             </Box>
           ))}
           <Divider />
-          <Typography variant="caption" color="text.secondary">
-            These always apply: {r.baselineRules.map((c) => c.text).join('; ')}.
-          </Typography>
+          <Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+              These always apply:
+            </Typography>
+            <StandardCitations citations={r.baselineRules} idBase="baseline" />
+          </Box>
         </AccordionDetails>
       </Accordion>
 
@@ -272,6 +268,84 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
       <Typography variant="caption" color="text.secondary">
         AI-assisted — a person decides.
       </Typography>
+    </Box>
+  );
+}
+
+/**
+ * Display metadata for a citation — the recognized-standard *family* it belongs to, named and
+ * colour-coded so a non-expert can see at a glance which frameworks back the advice (card
+ * "standards easier to read"). This is a PRESENTATION concern derived from the citation's
+ * code/source — not business logic (the verdict and the citations themselves are decided in the
+ * Domain layer). If the standards catalog later exposes a display name/family, move this there.
+ */
+function citationFamily(c: Citation): {
+  name: string;
+  color: 'info' | 'secondary' | 'success' | 'primary' | 'default';
+} {
+  if (c.source === 'policy') return { name: 'Your policy', color: 'primary' };
+  if (c.code.startsWith('euaiact-')) return { name: 'EU AI Act', color: 'info' };
+  if (c.code.startsWith('nist-')) return { name: 'NIST AI RMF', color: 'secondary' };
+  if (c.code.startsWith('iso42001-')) return { name: 'ISO/IEC 42001', color: 'success' };
+  return { name: 'Standard', color: 'default' };
+}
+
+/**
+ * The recognized standards behind a reason, as colour-coded, named chips that EXPAND to the full
+ * citation text on click (progressive disclosure — card "names, colour codes, more interactive").
+ * Accessibility: colour is always paired with the standard NAME on the chip (never colour alone);
+ * filled chips use MUI contrastText (≥ 4.5:1); each chip is a focusable button with aria-expanded +
+ * aria-controls pointing at its collapsible text panel (kept mounted so the id always resolves).
+ * The caret is decorative (aria-hidden); state is conveyed to screen readers by aria-expanded.
+ * Flagged for a manual keyboard + screen-reader pass before "done" (custom disclosure widget).
+ */
+function StandardCitations({ citations, idBase }: { citations: Citation[]; idBase: string }) {
+  const [openCodes, setOpenCodes] = useState<string[]>([]);
+  if (citations.length === 0) return null;
+  const toggle = (code: string) =>
+    setOpenCodes((o) => (o.includes(code) ? o.filter((x) => x !== code) : [...o, code]));
+
+  return (
+    <Box sx={{ mt: 0.5 }}>
+      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+        {citations.map((c) => {
+          const fam = citationFamily(c);
+          const open = openCodes.includes(c.code);
+          return (
+            <Chip
+              key={c.code}
+              color={fam.color}
+              size="small"
+              onClick={() => toggle(c.code)}
+              aria-expanded={open}
+              aria-controls={`cite-${idBase}-${c.code}`}
+              label={
+                <Box
+                  component="span"
+                  sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+                >
+                  {fam.name}
+                  <Box component="span" aria-hidden sx={{ fontSize: '0.7rem' }}>
+                    {open ? '▾' : '▸'}
+                  </Box>
+                </Box>
+              }
+            />
+          );
+        })}
+      </Box>
+      {citations.map((c) => (
+        <Collapse key={c.code} in={openCodes.includes(c.code)}>
+          <Typography
+            id={`cite-${idBase}-${c.code}`}
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', pl: 0.5, mt: 0.5 }}
+          >
+            {c.text}
+          </Typography>
+        </Collapse>
+      ))}
     </Box>
   );
 }
