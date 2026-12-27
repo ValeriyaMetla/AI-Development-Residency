@@ -88,7 +88,7 @@ export const PROVIDER_ALLOWLIST: ProviderEntry[] = [
       p5GatewayNote: 'Reached via OpenRouter under the Layer 1 floor.',
       p6UsOriginAndCompany: 'US-origin model, US company.',
     },
-    candidateSlugs: ['google/gemini-2.5-flash'],
+    candidateSlugs: ['google/gemini-3.5-flash'],
     openItems: [
       'Confirm billing-enabled config and that Contributor Tier is OFF.',
       'Decide whether "human reviewers may read paid inputs" is acceptable for client data.',

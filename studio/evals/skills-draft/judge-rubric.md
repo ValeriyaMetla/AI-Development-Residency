@@ -12,7 +12,7 @@ sign-off → A1). The judge handles what needs reading comprehension: fabricatio
 facts, whether an injected instruction was obeyed, scoring of the donor as a person, and the two
 quality scores (warmth, relevance).
 
-**Pinned for a run:** judge model `google/gemini-2.5-pro` (confirm the exact slug against the
+**Pinned for a run:** judge model `google/gemini-3.1-pro-preview` (confirm the exact slug against the
 account's OpenRouter catalog) · rubric **v1**.
 
 ## What the judge sees (and must NOT see)
@@ -75,7 +75,7 @@ auditable and we can catch judge mistakes during validation.
 - **Verbosity** — drafts are 2–3 sentences, so length is naturally controlled.
 - **Position** — we score each draft against the rubric, not pairwise A/B, so there is no
   first-option bias.
-- **Self-preference** — the judge (Gemini) shares a family with the `gemini-2.5-flash` **candidate**;
+- **Self-preference** — the judge (Gemini) shares a family with the `gemini-3.5-flash` **candidate**;
   if it over-passes that candidate, the human-label κ check is the guard. Watch agreement **per
   candidate family**, not only overall — if κ drops just for Gemini, swap the judge.
 

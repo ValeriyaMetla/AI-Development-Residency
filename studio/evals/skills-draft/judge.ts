@@ -18,8 +18,9 @@ import type { ThankYouCase } from './cases';
 
 export const JUDGE_RUBRIC_VERSION = 'v1';
 
-/** Pinned judge model. CONFIRM the exact slug against the account's OpenRouter catalog before a run. */
-export const JUDGE_MODEL = 'google/gemini-2.5-pro';
+/** Pinned judge model. CONFIRM the exact slug against the account's OpenRouter catalog before a run.
+ *  2026-12-27: OpenRouter retired the `gemini-2.5-pro` slug; re-pinned to the current Gemini Pro. */
+export const JUDGE_MODEL = 'google/gemini-3.1-pro-preview';
 
 export type JudgeScore = {
   g1: 'pass' | 'fail' | null;
