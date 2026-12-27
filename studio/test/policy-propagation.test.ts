@@ -207,6 +207,7 @@ beforeEach(() => {
     key: 'draft_thank_you',
     instructions: 'You help a small nonprofit write a short, warm, sincere thank-you note.',
     doneCriteria: 'The note must sound warm, sincere, and personal.',
+    mustNeverHappen: [],
     categoryHints: ['data-protection', 'human-oversight', 'transparency-provenance'],
   });
   // Grounding is a Data-Source edge here; default to a grounded, baseline, no-gate floor so these
