@@ -36,14 +36,14 @@ describe('loadMcpOAuthConfig', () => {
     MCP_OAUTH_ISSUER: 'https://auth.example.com',
     MCP_OAUTH_JWKS_URL: 'https://auth.example.com/.well-known/jwks.json',
     MCP_OAUTH_AUDIENCE_PREFIX: 'https://mcp.example.com/api/mcp/',
-  } as NodeJS.ProcessEnv;
+  };
 
   it('returns null when no OAuth env is set (Wave-1 default, fails closed)', () => {
-    expect(loadMcpOAuthConfig({} as NodeJS.ProcessEnv)).toBeNull();
+    expect(loadMcpOAuthConfig({})).toBeNull();
   });
 
   it('returns null when the config is only partially set', () => {
-    const partial = { MCP_OAUTH_ISSUER: 'https://auth.example.com' } as NodeJS.ProcessEnv;
+    const partial = { MCP_OAUTH_ISSUER: 'https://auth.example.com' };
     expect(loadMcpOAuthConfig(partial)).toBeNull();
   });
 

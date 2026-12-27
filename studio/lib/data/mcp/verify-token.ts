@@ -49,7 +49,9 @@ export function parseOrgIdFromMcpPath(pathname: string): string | null {
  * configured. Wave 1 leaves these env vars unset, so this returns null and verification fails
  * closed. All three are required — a partially configured server must not accept tokens.
  */
-export function loadMcpOAuthConfig(env: NodeJS.ProcessEnv = process.env): McpOAuthConfig | null {
+export function loadMcpOAuthConfig(
+  env: Record<string, string | undefined> = process.env,
+): McpOAuthConfig | null {
   const issuer = env.MCP_OAUTH_ISSUER?.trim();
   const jwksUrl = env.MCP_OAUTH_JWKS_URL?.trim();
   const audiencePrefix = env.MCP_OAUTH_AUDIENCE_PREFIX?.trim();
