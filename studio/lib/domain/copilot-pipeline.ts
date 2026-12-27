@@ -6,7 +6,7 @@ import {
   writeAuditEvent,
 } from '@/lib/data/runs';
 import { getActivePolicy } from '@/lib/data/policy';
-import { getAllStandardRules } from '@/lib/data/standards';
+import { getCatalogRulesFromGraph } from '@/lib/data/graph-grounding';
 import { saveCopilotAssessment } from '@/lib/data/copilot';
 import { assess, type Recommendation, type SignalInput } from '@/lib/domain/copilot';
 import { countedLabel, redactPii, type PiiFinding } from '@/lib/domain/pii';
@@ -63,7 +63,9 @@ export async function runCopilotAssessment(params: {
   // citation grounding (§6.4) and the per-rule check layer on in Epic 5.
   const activePolicy = await getActivePolicy(orgId);
 
-  const standards = await getAllStandardRules();
+  // Grounding floor read FROM THE GRAPH (ADR-0047) — the Co-Pilot and per-Skill grounding now share
+  // one source of truth. (Policy seed/publish still use getAllStandardRules, which carries the rule id.)
+  const standards = await getCatalogRulesFromGraph();
   // Fail-closed if the standards floor is gone — never emit an ungrounded verdict (ADR-0010 §8).
   if (standards.length === 0) {
     return {

@@ -19,11 +19,14 @@ vi.mock('@/lib/data/runs', () => ({
 }));
 vi.mock('@/lib/data/policy', () => ({ getActivePolicy: vi.fn(), getPolicyRulesOrNull: vi.fn() }));
 vi.mock('@/lib/data/skills', () => ({ getSkillDefinitionByKey: vi.fn() }));
+vi.mock('@/lib/data/graph-grounding', () => ({ getSkillGrounding: vi.fn() }));
 
 import { draftWithClaude } from '@/lib/data/claude';
 import { getSkillByKey, createTaskRun, saveGuardrailCheck, writeAuditEvent } from '@/lib/data/runs';
 import { getActivePolicy, getPolicyRulesOrNull } from '@/lib/data/policy';
 import { getSkillDefinitionByKey } from '@/lib/data/skills';
+import { getSkillGrounding } from '@/lib/data/graph-grounding';
+import type { GroundedRule } from '@/lib/data/graph-grounding';
 import { runGovernedSkill } from '@/lib/domain/pipeline';
 
 type Rule = { ruleText: string; category: string };
@@ -59,6 +62,30 @@ const RUN = {
   orgId: 'o1',
 };
 
+// Default grounding: grounded, baseline, NO human-oversight gate — so the policy/PII/risky-use
+// tests isolate their own concern. Grounding-specific behavior (refuse, gate, injection,
+// provenance) has its own describe block below, where this is overridden per-test.
+const GROUNDING_DEFAULT: GroundedRule[] = [
+  {
+    ruleCode: 'nist-grounding',
+    category: 'accuracy-grounding',
+    riskTier: 'all',
+    elevated: false,
+    citation: 'NIST AI RMF',
+    standardName: 'nist_ai_rmf',
+  },
+];
+const GROUNDING_GATED: GroundedRule[] = [
+  {
+    ruleCode: 'euai-human-oversight',
+    category: 'human-oversight',
+    riskTier: 'high',
+    elevated: true,
+    citation: 'EU AI Act Art. 14',
+    standardName: 'eu_ai_act',
+  },
+];
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getSkillByKey).mockResolvedValue({ id: 'skill1', name: 'Draft a thank-you note' });
@@ -69,6 +96,7 @@ beforeEach(() => {
     categoryHints: ['data-protection', 'human-oversight', 'transparency-provenance'],
   });
   vi.mocked(createTaskRun).mockResolvedValue('run1');
+  vi.mocked(getSkillGrounding).mockResolvedValue(GROUNDING_DEFAULT);
   vi.mocked(draftWithClaude).mockImplementation(async (system: string) =>
     system.includes('Challenger')
       ? { ok: true, text: nextCritique }
@@ -301,5 +329,67 @@ describe("Policy rules can't be read → degrade + disclose + review (ADR-0027)"
 
     const res = await runGovernedSkill(RUN);
     expect(res.status).toBe('completed'); // [] != null; no false alarm
+  });
+});
+
+describe('Closed-RAG grounding — ground, refuse, gate, provenance (GR-1/GR-3, ADR-0047)', () => {
+  it('REFUSES (blocks) a Skill that grounds to nothing — never drafts ungrounded (GR-3)', async () => {
+    setPolicy('policyA', [OVERSIGHT]);
+    setClaude('Thank you, Maria.', 'pass');
+    vi.mocked(getSkillGrounding).mockResolvedValue([]); // an untagged / misconfigured Skill
+
+    const res = await runGovernedSkill(RUN);
+
+    expect(res.status).toBe('blocked');
+    // The model is never asked to draft on an ungrounded run.
+    expect(vi.mocked(draftWithClaude)).not.toHaveBeenCalled();
+    // A reviewer sees why (rule_check block), and the refusal is on the audit trail (no raw content).
+    const block = vi
+      .mocked(saveGuardrailCheck)
+      .mock.calls.map((c) => c[0])
+      .find((a) => a.checkType === 'rule_check');
+    expect(block?.result).toBe('block');
+    const blocked = vi
+      .mocked(writeAuditEvent)
+      .mock.calls.find((c) => c[0].eventType === 'task_blocked');
+    expect(blocked?.[0].payload).toEqual({ reason: 'ungrounded' });
+  });
+
+  it('injects the trusted-source grounding block into the draft prompt (Closed-RAG)', async () => {
+    setPolicy('policyA', [OVERSIGHT]);
+    setClaude('Thank you, Maria.', 'pass');
+
+    await runGovernedSkill(RUN);
+
+    const draftSystem = vi
+      .mocked(draftWithClaude)
+      .mock.calls.find((c) => !c[0].includes('Challenger'))?.[0];
+    expect(draftSystem).toContain('GOVERNANCE GROUNDING');
+    expect(draftSystem).toContain('nist-grounding'); // the grounded rule code, resolved by code
+  });
+
+  it('forces human review when the grounded floor carries a human-oversight rule (Strict, Art. 14)', async () => {
+    setPolicy('policyA', [OVERSIGHT]);
+    setClaude('Thank you, Maria.', 'pass'); // even a clean draft + passing critique...
+    vi.mocked(getSkillGrounding).mockResolvedValue(GROUNDING_GATED);
+
+    const res = await runGovernedSkill(RUN);
+
+    expect(res.status).toBe('needs_review'); // ...is still gated to a person before use
+    if (res.status === 'needs_review') expect(res.guardrail.result).toBe('flag');
+  });
+
+  it('records grounding provenance (floor, gate, cited codes) on task_completed', async () => {
+    setPolicy('policyA', [OVERSIGHT]);
+    setClaude('Thank you, Maria.', 'pass');
+
+    await runGovernedSkill(RUN);
+
+    const done = vi
+      .mocked(writeAuditEvent)
+      .mock.calls.find((c) => c[0].eventType === 'task_completed');
+    expect(done?.[0].payload).toMatchObject({
+      grounding: { floor: 'baseline', humanGateRequired: false, citations: ['nist-grounding'] },
+    });
   });
 });
