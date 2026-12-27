@@ -28,6 +28,7 @@ import { getSkillDefinitionByKey } from '@/lib/data/skills';
 import { getSkillGrounding } from '@/lib/data/graph-grounding';
 import type { GroundedRule } from '@/lib/data/graph-grounding';
 import { runGovernedSkill } from '@/lib/domain/pipeline';
+import { SKILL_GUIDANCE_START, SKILL_GUIDANCE_END } from '@/lib/domain/skill-context';
 
 type Rule = { ruleText: string; category: string };
 const OVERSIGHT: Rule = { ruleText: 'A person has the final say.', category: 'human-oversight' };
@@ -103,6 +104,36 @@ beforeEach(() => {
       ? { ok: true, text: nextCritique }
       : { ok: true, text: nextDraft },
   );
+});
+
+describe('Authored Skill text is framed into the run (ADR-0054)', () => {
+  it('frames the authored instructions + must-never limits in the draft, and the quality bar in the critique', async () => {
+    setPolicy('policyA', [OVERSIGHT]);
+    setClaude('Thank you, Maria.', 'pass');
+    vi.mocked(getSkillDefinitionByKey).mockResolvedValue({
+      key: 'draft_thank_you',
+      instructions: 'Write a short, warm thank-you note.',
+      doneCriteria: 'The note sounds sincere.',
+      mustNeverHappen: ['Invent a donation amount'],
+      categoryHints: [],
+    });
+
+    await runGovernedSkill(RUN);
+
+    const calls = vi.mocked(draftWithClaude).mock.calls;
+    const draftPrompt = String(calls.find((c) => !String(c[0]).includes('Challenger'))?.[0]);
+    const critiquePrompt = String(calls.find((c) => String(c[0]).includes('Challenger'))?.[0]);
+
+    // Draft: the authored instructions are framed (not passed raw), and the "must never" limit flows through.
+    expect(draftPrompt).toContain(SKILL_GUIDANCE_START);
+    expect(draftPrompt).toContain(SKILL_GUIDANCE_END);
+    expect(draftPrompt).toMatch(/must NEVER/i);
+    expect(draftPrompt).toContain('Invent a donation amount');
+
+    // Critique: the quality bar is framed too, so an authored bar can't instruct the reviewer.
+    expect(critiquePrompt).toContain(SKILL_GUIDANCE_START);
+    expect(critiquePrompt).toContain('The note sounds sincere.');
+  });
 });
 
 describe('Verify clean output passes without friction (Epic 3)', () => {

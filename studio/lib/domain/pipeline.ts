@@ -12,6 +12,11 @@ import { ruleCheck, mostSevere, type GuardrailResult } from '@/lib/domain/guardr
 import { withPolicyContext } from '@/lib/domain/policy-context';
 import { getSkillDefinitionByKey } from '@/lib/data/skills';
 import { getSkillGrounding } from '@/lib/data/graph-grounding';
+import {
+  frameSkillInstructions,
+  frameSkillCriteria,
+  neutralizeSkillText,
+} from '@/lib/domain/skill-context';
 import { redactPii, piiSummary, type PiiFinding, type PiiCategory } from '@/lib/domain/pii';
 import { riskyUseFinding, detectRiskyUse } from '@/lib/domain/risky-use';
 import { AI_PROVENANCE } from '@/lib/domain/provenance';
@@ -75,7 +80,12 @@ export async function runGovernedSkill(params: {
   if (!skill || !skillDef) {
     return { status: 'blocked', message: 'Unknown Skill.' };
   }
-  const basePrompt = skillDef.instructions;
+  // Authored Skill instructions enter the run as SUBORDINATE framed data (ADR-0054), never as trusted
+  // system orders: the governing frame + the Skill's "must never" limits sit above the authored text, and
+  // breakout markers are neutralized. This is formatting; enforcement stays in code (the scanner warning,
+  // the human gate, self-critique, and the deterministic rule-check). It feeds withPolicyContext and then
+  // the grounding wrapper below (ADR-0047), so the standards floor stays outermost.
+  const basePrompt = frameSkillInstructions(skillDef.instructions, skillDef.mustNeverHappen);
   const activePolicy = await getActivePolicy(orgId);
   // Tell a genuine read FAILURE from an empty/absent policy (ADR-0027): getPolicyRulesOrNull returns
   // null only on error. An active policy whose rules can't be read must NOT run as if it had no rules
@@ -217,7 +227,17 @@ export async function runGovernedSkill(params: {
   // response we FAIL CLOSED to human review (ADR-0014). The model NEVER gets the last word — the
   // deterministic rule-check below is the backstop.
   const critiqueRaw = await draftWithClaude(
-    [grounding.promptBlock, buildCritiquePrompt(basePrompt, policyRules, skillDef.doneCriteria)]
+    [
+      grounding.promptBlock,
+      // Authored text in the critique too (ADR-0054): neutralize the intent (reference only) and frame the
+      // done-criteria, so an authored quality bar can't tell the reviewer to pass everything. Grounding
+      // stays outermost.
+      buildCritiquePrompt(
+        neutralizeSkillText(skillDef.instructions),
+        policyRules,
+        frameSkillCriteria(skillDef.doneCriteria),
+      ),
+    ]
       .filter(Boolean)
       .join('\n\n'),
     draft.text,
