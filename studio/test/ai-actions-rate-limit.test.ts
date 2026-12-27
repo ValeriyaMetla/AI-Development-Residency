@@ -50,7 +50,7 @@ beforeEach(() => {
   // The reject-unknown pre-check now reads the store: the hero resolves, anything else is unknown.
   vi.mocked(getSkillDefinitionByKey).mockImplementation(async (key: string) =>
     key === 'draft_thank_you'
-      ? { key, instructions: 'x', doneCriteria: 'y', categoryHints: [] }
+      ? { key, instructions: 'x', doneCriteria: 'y', mustNeverHappen: [], categoryHints: [] }
       : null,
   );
 });

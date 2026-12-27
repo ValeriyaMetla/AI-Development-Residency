@@ -15,6 +15,8 @@ export type SkillBehavior = {
   instructions: string;
   /** The self-critique quality bar (the Skill's `done_criteria`). */
   doneCriteria: string;
+  /** Hard "must never" constraints, framed into the run prompt as explicit limits (ADR-0054). */
+  mustNeverHappen: string[];
   /** Display-only policy categories, for surfacing the applicable rules in-context. */
   categoryHints: string[];
 };
@@ -23,6 +25,7 @@ type SkillBehaviorRow = {
   key: string;
   instructions: string;
   done_criteria: string;
+  must_never_happen: string[] | null;
   category_hints: string[] | null;
 };
 
@@ -36,7 +39,7 @@ export async function getSkillDefinitionByKey(key: string): Promise<SkillBehavio
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('skill_definition')
-    .select('key, instructions, done_criteria, category_hints')
+    .select('key, instructions, done_criteria, must_never_happen, category_hints')
     .eq('key', key)
     .eq('status', 'active')
     // Own-org row before the shared system row, so an org override wins over the shared default.
@@ -53,6 +56,7 @@ export async function getSkillDefinitionByKey(key: string): Promise<SkillBehavio
     key: row.key,
     instructions: row.instructions,
     doneCriteria: row.done_criteria,
+    mustNeverHappen: row.must_never_happen ?? [],
     categoryHints: row.category_hints ?? [],
   };
 }
