@@ -13,13 +13,13 @@ vi.mock('@/lib/data/runs', () => ({
   writeAuditEvent: vi.fn(),
 }));
 vi.mock('@/lib/data/policy', () => ({ getActivePolicy: vi.fn() }));
-vi.mock('@/lib/data/standards', () => ({ getAllStandardRules: vi.fn() }));
+vi.mock('@/lib/data/graph-grounding', () => ({ getCatalogRulesFromGraph: vi.fn() }));
 vi.mock('@/lib/data/copilot', () => ({ saveCopilotAssessment: vi.fn() }));
 
 import { draftWithClaude } from '@/lib/data/claude';
 import { createTaskRun, getSkillByKey, writeAuditEvent } from '@/lib/data/runs';
 import { getActivePolicy } from '@/lib/data/policy';
-import { getAllStandardRules } from '@/lib/data/standards';
+import { getCatalogRulesFromGraph } from '@/lib/data/graph-grounding';
 import { saveCopilotAssessment } from '@/lib/data/copilot';
 import { removedNotice, runCopilotAssessment } from '@/lib/domain/copilot-pipeline';
 import { detectPii } from '@/lib/domain/pii';
@@ -63,14 +63,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getSkillByKey).mockResolvedValue({ id: 's1' } as never);
   vi.mocked(getActivePolicy).mockResolvedValue(null);
-  vi.mocked(getAllStandardRules).mockResolvedValue([
+  vi.mocked(getCatalogRulesFromGraph).mockResolvedValue([
     {
-      id: 'r1',
       code: 'nist-human-oversight',
-      ruleText: 't',
       category: 'c',
       riskTier: 'all',
       citation: 'NIST',
+      standardName: 'nist_ai_rmf',
     },
   ]);
   vi.mocked(createTaskRun).mockResolvedValue('run-1');

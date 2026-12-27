@@ -11,10 +11,12 @@ import { getActivePolicy, getPolicyRulesOrNull } from '@/lib/data/policy';
 import { ruleCheck, mostSevere, type GuardrailResult } from '@/lib/domain/guardrails';
 import { withPolicyContext } from '@/lib/domain/policy-context';
 import { getSkillDefinitionByKey } from '@/lib/data/skills';
+import { getSkillGrounding } from '@/lib/data/graph-grounding';
 import { redactPii, piiSummary, type PiiFinding, type PiiCategory } from '@/lib/domain/pii';
 import { riskyUseFinding, detectRiskyUse } from '@/lib/domain/risky-use';
 import { AI_PROVENANCE } from '@/lib/domain/provenance';
 import { cleanDraft } from '@/lib/domain/draft-clean';
+import { buildGroundingContext, runtimeCategories } from '@/lib/domain/graph-grounding';
 import {
   buildCritiquePrompt,
   parseCritique,
@@ -92,6 +94,12 @@ export async function runGovernedSkill(params: {
   const piiKept = detectedCategories.filter((c) => keepCategories.includes(c));
   const piiStripped = detectedCategories.filter((c) => !keepCategories.includes(c));
 
+  // 2b. Governance grounding (Closed-RAG, ADR-0047) — retrieve the standards floor this Skill is
+  // grounded on from the graph. `data-protection` is a RUNTIME category: it applies only when the
+  // input actually carries personal data, so code adds it exactly when the PII step above fired.
+  const activeCategories = runtimeCategories(piiFindings.length > 0);
+  const grounding = buildGroundingContext(await getSkillGrounding(skillKey, activeCategories));
+
   // 3. Open a task run, stamped with the policy in force (provenance + inheritance). The input
   // summary uses the redacted text — no raw PII in the working record.
   const taskRunId = await createTaskRun({
@@ -135,6 +143,30 @@ export async function runGovernedSkill(params: {
     }
   }
 
+  // 3c. Refuse-on-empty (GR-3, ADR-0010 §8 / ADR-0047) — a Skill that grounds to NOTHING has no
+  // governance floor, so fail closed to a person rather than draft ungrounded. A properly tagged
+  // Skill never hits this; it guards a misconfigured/untagged one.
+  if (!grounding.grounded) {
+    await saveGuardrailCheck({
+      taskRunId,
+      checkType: 'rule_check',
+      result: 'block',
+      reasonPlain: 'This Skill has no governance grounding, so it can’t be run safely.',
+    });
+    await updateTaskRunStatus(taskRunId, 'blocked');
+    await writeAuditEvent({
+      orgId,
+      taskRunId,
+      actor: userId,
+      eventType: 'task_blocked',
+      payload: { reason: 'ungrounded' },
+    });
+    return {
+      status: 'blocked',
+      message: 'This Skill isn’t set up for safe use yet — a person needs to configure it.',
+    };
+  }
+
   // 3b. Risky-use flagging (Epic 5, deterministic — code outside the model). Scans the task intent
   // for patterns that warrant human scrutiny (a decision about a person, a high-stakes domain) and
   // flags the run for the human-approval gate. Never blocks — a person reviews it.
@@ -158,7 +190,9 @@ export async function runGovernedSkill(params: {
   }
 
   // 4. Draft (Claude, via the Data-Source layer) — grounded in the active policy, on the REDACTED input.
-  const draft = await draftWithClaude(systemPrompt, safeInput);
+  // Draft grounded in BOTH the standards floor (graph, Closed-RAG) and the org's active policy.
+  const groundedSystemPrompt = [grounding.promptBlock, systemPrompt].filter(Boolean).join('\n\n');
+  const draft = await draftWithClaude(groundedSystemPrompt, safeInput);
   if (!draft.ok) {
     await saveGuardrailCheck({
       taskRunId,
@@ -183,7 +217,9 @@ export async function runGovernedSkill(params: {
   // response we FAIL CLOSED to human review (ADR-0014). The model NEVER gets the last word — the
   // deterministic rule-check below is the backstop.
   const critiqueRaw = await draftWithClaude(
-    buildCritiquePrompt(basePrompt, policyRules, skillDef.doneCriteria),
+    [grounding.promptBlock, buildCritiquePrompt(basePrompt, policyRules, skillDef.doneCriteria)]
+      .filter(Boolean)
+      .join('\n\n'),
     draft.text,
   );
   let finalText = draft.text;
@@ -237,7 +273,16 @@ export async function runGovernedSkill(params: {
   // Run status is most-severe-wins across: risky-use (input intent), self-critique, and the rule-check
   // (ADR-0014/0015). PII is handled by default-strip above (not a review-forcing flag); its stripped
   // categories are surfaced separately so the Doer always sees what was removed.
-  const guardrail = mostSevere([risky, critiqueFinding, ruleResult]);
+  // The human-oversight gate (Strict, responsible-ai / EU AI Act Art. 14): when the grounded floor
+  // carries a human-oversight rule, force the run to human review before the draft can be used.
+  const groundingFinding: GuardrailResult = grounding.humanGateRequired
+    ? {
+        result: 'flag',
+        reason:
+          'This Skill touches human-oversight rules, so a person must review the draft before it’s used.',
+      }
+    : { result: 'pass', reason: 'Grounded; no human-oversight gate.' };
+  const guardrail = mostSevere([risky, critiqueFinding, ruleResult, groundingFinding]);
 
   // 6. Provenance + persist output (self-critique summary carries no sensitive payload, ADR-6).
   await saveTaskOutput({
@@ -265,6 +310,14 @@ export async function runGovernedSkill(params: {
       selfCritique: critique?.verdict ?? 'unavailable',
       status,
       policyUnavailable, // ADR-0027: the org's rules couldn't be read; ran on baseline + forced review
+      // Grounding provenance (ADR-0047 / ADR-0010 §6): the floor, the human-oversight gate, and the
+      // cited rule codes — resolved from the graph's nodes, never written by the model. Recorded on
+      // task_completed (not a new audit kind) so the governed audit list stays closed (ADR-0026).
+      grounding: {
+        floor: grounding.floor,
+        humanGateRequired: grounding.humanGateRequired,
+        citations: grounding.citations.map((c) => c.code),
+      },
     },
   });
 

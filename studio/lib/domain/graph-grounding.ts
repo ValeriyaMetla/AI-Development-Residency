@@ -14,6 +14,19 @@ import type { Citation } from '@/lib/domain/copilot-grounding';
 /** Categories whose presence means the grounded floor carries a human-review requirement. */
 export const HUMAN_GATE_CATEGORIES: readonly string[] = ['human-oversight'];
 
+/** The runtime, input-conditional governance category (vs a skill's static category tags). */
+export const DATA_PROTECTION_CATEGORY = 'data-protection';
+
+/**
+ * Runtime categories that apply to a specific run's INPUT, not the Skill's static tags. The floor is
+ * input-conditional here: `data-protection` applies ONLY when the input actually carries personal
+ * data, so the pipeline passes these to GR-1 to union the data-protection rules into the grounding.
+ * Keeping this a pure function keeps the "which rules apply" decision testable and out of the model.
+ */
+export function runtimeCategories(hasPersonalData: boolean): string[] {
+  return hasPersonalData ? [DATA_PROTECTION_CATEGORY] : [];
+}
+
 export type GroundingFloor = 'baseline' | 'elevated';
 
 export type SkillGrounding = {
