@@ -13,25 +13,53 @@
  *   §7  external serving stays DISABLED until the external human-gate decision (build-plan 4d);
  *       Wave-1 auth fails closed, so the endpoint stands up but serves no caller.
  *
- * WAVE 1 is PLUMBING ONLY: the server advertises an EMPTY tool list. Registering each org's
- * Skills as tools is Wave 2 and is gated on Lane C's `skill_definition` store (NFR-D9); this file
- * does not touch the Skill registry or the pipeline.
+ * WAVE 2 / STEP 1 (walking skeleton): the server now registers ONE governed Skill — the seeded hero
+ * `draft_thank_you` — as an MCP tool whose body runs the full pipeline via `runGovernedSkill`
+ * (`@/lib/mcp/governed-tools`). It is wired and unit-tested end to end, but the route's auth still
+ * FAILS CLOSED, so no live caller is served until real token issuance (Step 2). Exposing ALL of an
+ * org's active Skills needs Lane C's `listActiveSkills` seam and is Step 2. This file still does not
+ * touch the pipeline itself — the tool body calls the existing Domain entry point.
  */
 import { createMcpHandler, withMcpAuth } from 'mcp-handler';
 import type { AuthInfo } from '@modelcontextprotocol/server';
 import { verifyMcpAccessToken, parseOrgIdFromMcpPath } from '@/lib/data/mcp/verify-token';
+import {
+  HERO_SKILL_KEY,
+  governedSkillInputSchema,
+  runGovernedSkillTool,
+} from '@/lib/mcp/governed-tools';
 
 // A governed run makes several bounded model calls (ADR-0044: ~30s each). ADR-0051 flagged that
 // the real ceiling must be checked against our Vercel plan's function limit — kept modest here
 // because the Wave-1 scaffold serves no tools yet.
 export const maxDuration = 60;
 
-// The MCP server definition. Wave 2 registers each active Skill as a tool HERE, read from Lane C's
-// per-org `skill_definition` store; each tool body calls `runGovernedSkill`, so PII-strip,
-// self-critique, the deterministic rule-check and the human gate all stay server-side (ADR-0051
-// §1/§4). Until then the server exposes an empty tool list — it stands up but serves nothing.
+// The MCP server definition. STEP 1 registers the hero Skill as a tool; each tool body calls
+// `runGovernedSkill`, so PII-strip, self-critique, the deterministic rule-check and the human gate
+// all stay server-side (ADR-0051 §1/§4). Step 2 will register every ACTIVE Skill from Lane C's
+// per-org `skill_definition` store (via a `listActiveSkills` seam) in this same block.
 const mcpHandler = createMcpHandler((server) => {
-  void server; // no tools in Wave 1
+  server.registerTool(
+    HERO_SKILL_KEY,
+    {
+      title: 'Draft a thank-you note',
+      description:
+        'Draft a short, warm, sincere thank-you note to a supporter, governed by your ' +
+        'organization’s active policy. The draft runs through the full server-side pipeline ' +
+        '(policy, PII handling, self-critique, rule-check, provenance, audit) and may require ' +
+        'human review in the Studio before it can be used.',
+      inputSchema: governedSkillInputSchema,
+    },
+    async (args, ctx) => {
+      // Identity comes from the VALIDATED token, never the caller's input (ADR-0051 §5). Wave-2
+      // token issuance stamps the org and the accountable run-by user into the token's `extra`;
+      // both are required, so a token missing either fails closed in `runGovernedSkillTool`.
+      const authInfo = ctx.http?.authInfo;
+      const orgId = typeof authInfo?.extra?.orgId === 'string' ? authInfo.extra.orgId : '';
+      const userId = typeof authInfo?.extra?.userId === 'string' ? authInfo.extra.userId : '';
+      return runGovernedSkillTool(HERO_SKILL_KEY, args, { orgId, userId });
+    },
+  );
 });
 
 /**
