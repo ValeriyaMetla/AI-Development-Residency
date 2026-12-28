@@ -78,6 +78,36 @@ export const SIGNAL_DEFS: Record<SignalKey, SignalDef> = {
   },
 };
 
+/**
+ * The governance categories each signal activates (ADR-0055) — the bridge from the engine's five
+ * generic risk signals to the org policy's rule vocabulary. Every category below is the seeded
+ * `category` of one of that signal's `citationCodes` above (verified against the standards seed), so
+ * the map stays grounded in the standards rather than invented. Pure data: the per-rule check reads
+ * it to decide which active-policy rules APPLY to a run — it never moves the tier (that stays with
+ * tierFromSignals). Code decides which rules apply; the model never does.
+ */
+export const SIGNAL_CATEGORIES: Record<SignalKey, readonly string[]> = {
+  bannedPurpose: ['risk-tiering'],
+  judgesPerson: ['risk-tiering', 'human-oversight'],
+  highStakesDomain: ['risk-tiering', 'human-oversight'],
+  sensitiveData: ['data-protection'],
+  outputLeavesOrg: ['transparency-provenance'],
+};
+
+/**
+ * The governance categories ACTIVE for a run — the de-duplicated union of the categories of every
+ * signal that fired (ADR-0055 task 2). The per-rule check (task 3) intersects this against each
+ * active-policy rule's category to decide which rules apply. Deterministic and input-only: no DB,
+ * no model. Stable-sorted so callers and tests see one canonical order.
+ */
+export function copilotActiveCategories(signals: Signals): string[] {
+  const active = new Set<string>();
+  (Object.keys(SIGNAL_CATEGORIES) as SignalKey[]).forEach((k) => {
+    if (signals[k]) SIGNAL_CATEGORIES[k].forEach((c) => active.add(c));
+  });
+  return [...active].sort();
+}
+
 /** Order in which signals are checked; FIRST MATCH wins (design §3.5). */
 const TIER_ORDER: { key: SignalKey; tier: CopilotTier }[] = [
   { key: 'bannedPurpose', tier: 'prohibited' },

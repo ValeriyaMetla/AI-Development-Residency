@@ -7,6 +7,8 @@ import {
   saferWay,
   reasonsFor,
   assess,
+  SIGNAL_CATEGORIES,
+  copilotActiveCategories,
   type SignalInput,
   type Signals,
 } from '@/lib/domain/copilot';
@@ -129,5 +131,67 @@ describe('assess — worked examples (design §3.5)', () => {
     expect(r.tier).toBe('minimal');
     expect(r.verdict).toBe('use');
     expect(r.saferWay).toBeNull();
+  });
+});
+
+// The six seeded governance categories (supabase/migrations seed_standards*). The map must draw
+// only from these — a typo or an invented category would silently never match a real policy rule.
+const KNOWN_CATEGORIES = [
+  'accountability-logging',
+  'accuracy-grounding',
+  'data-protection',
+  'human-oversight',
+  'risk-tiering',
+  'transparency-provenance',
+];
+
+describe('copilotActiveCategories — signals → active governance categories (ADR-0055 task 2)', () => {
+  it('no signals fired → no active categories', () => {
+    expect(copilotActiveCategories(NONE)).toEqual([]);
+  });
+
+  it('a single signal yields its mapped categories', () => {
+    expect(copilotActiveCategories(sig({ sensitiveData: true }))).toEqual(['data-protection']);
+    expect(copilotActiveCategories(sig({ outputLeavesOrg: true }))).toEqual([
+      'transparency-provenance',
+    ]);
+  });
+
+  it('judgesPerson activates both human-oversight and risk-tiering', () => {
+    expect(copilotActiveCategories(sig({ judgesPerson: true }))).toEqual([
+      'human-oversight',
+      'risk-tiering',
+    ]);
+  });
+
+  it('overlapping categories are de-duplicated and stable-sorted', () => {
+    // judgesPerson + highStakesDomain both carry risk-tiering + human-oversight
+    expect(copilotActiveCategories(sig({ judgesPerson: true, highStakesDomain: true }))).toEqual([
+      'human-oversight',
+      'risk-tiering',
+    ]);
+  });
+
+  it('all signals fired → the full de-duplicated union, sorted', () => {
+    const all: Signals = {
+      bannedPurpose: true,
+      judgesPerson: true,
+      highStakesDomain: true,
+      sensitiveData: true,
+      outputLeavesOrg: true,
+    };
+    expect(copilotActiveCategories(all)).toEqual([
+      'data-protection',
+      'human-oversight',
+      'risk-tiering',
+      'transparency-provenance',
+    ]);
+  });
+
+  it('every mapped category is a known seeded governance category (no drift)', () => {
+    for (const cats of Object.values(SIGNAL_CATEGORIES)) {
+      expect(cats.length).toBeGreaterThan(0);
+      for (const c of cats) expect(KNOWN_CATEGORIES).toContain(c);
+    }
   });
 });
