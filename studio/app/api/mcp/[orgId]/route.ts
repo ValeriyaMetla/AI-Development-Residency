@@ -13,32 +13,50 @@
  *   §7  external serving stays DISABLED until the external human-gate decision (build-plan 4d);
  *       Wave-1 auth fails closed, so the endpoint stands up but serves no caller.
  *
- * WAVE 1 is PLUMBING ONLY: the server advertises an EMPTY tool list. Registering each org's
- * Skills as tools is Wave 2 and is gated on Lane C's `skill_definition` store (NFR-D9); this file
- * does not touch the Skill registry or the pipeline.
+ * WAVE 2 / STEP 2a (catalog): the server registers EVERY active Skill for the caller's org — the
+ * shared system Skills plus the org's own, RLS-scoped — each as an MCP tool whose body runs the full
+ * pipeline via `runGovernedSkill` (`@/lib/mcp/governed-tools` + `@/lib/data/mcp/catalog`). The handler
+ * is built PER REQUEST because that tool catalog is per-org and the mcp-handler initializer receives
+ * no auth/request context; `withMcpAuth` still FAILS CLOSED (Step 2b owns real token issuance), so the
+ * catalog read runs only for an authenticated caller and no live caller is served yet (§6/§7). This
+ * file still never touches the pipeline itself — each tool body calls the existing Domain entry point.
  */
 import { createMcpHandler, withMcpAuth } from 'mcp-handler';
 import type { AuthInfo } from '@modelcontextprotocol/server';
 import { verifyMcpAccessToken, parseOrgIdFromMcpPath } from '@/lib/data/mcp/verify-token';
+import { listActiveSkills } from '@/lib/data/mcp/catalog';
+import { registerGovernedSkillTools } from '@/lib/mcp/governed-tools';
 
-// A governed run makes several bounded model calls (ADR-0044: ~30s each). ADR-0051 flagged that
-// the real ceiling must be checked against our Vercel plan's function limit — kept modest here
-// because the Wave-1 scaffold serves no tools yet.
+// A governed run makes several bounded model calls (ADR-0044: ~30s each). ADR-0051 flagged that the
+// real ceiling must be checked against our Vercel plan's function limit — kept modest for now.
 export const maxDuration = 60;
 
-// The MCP server definition. Wave 2 registers each active Skill as a tool HERE, read from Lane C's
-// per-org `skill_definition` store; each tool body calls `runGovernedSkill`, so PII-strip,
-// self-critique, the deterministic rule-check and the human gate all stay server-side (ADR-0051
-// §1/§4). Until then the server exposes an empty tool list — it stands up but serves nothing.
-const mcpHandler = createMcpHandler((server) => {
-  void server; // no tools in Wave 1
-});
+/**
+ * Serve one MCP request. The handler is built HERE, per request, because the tool catalog is per-org
+ * and the mcp-handler initializer gets no request/auth context: it is a closure that reads this org's
+ * active Skills and registers each as a governed tool. `createMcpHandler` defers the async initializer
+ * to invocation, and `withMcpAuth({ required: true })` short-circuits unauthenticated requests before
+ * the inner handler runs — so the catalog read happens only for an authenticated caller (no pre-auth
+ * DB load). Each tool body calls `runGovernedSkill`, so PII-strip, self-critique, the deterministic
+ * rule-check, provenance and the human gate all stay server-side (ADR-0051 §1/§4).
+ */
+async function handleMcpRequest(req: Request): Promise<Response> {
+  const mcpHandler = createMcpHandler(async (server) => {
+    const skills = await listActiveSkills();
+    registerGovernedSkillTools(server, skills);
+  });
+  const authedHandler = withMcpAuth(mcpHandler, verifyToken, {
+    required: true,
+    resourceMetadataPath: '/.well-known/oauth-protected-resource',
+  });
+  return authedHandler(req);
+}
 
 /**
  * OAuth 2.1 resource-server verification (ADR-0051 §6). `mcp-handler` passes the request and the
  * bearer token; we parse the path to learn which org's audience the token must carry, then let the
  * Data-Source verifier decide — returning the auth info only for a token validly bound to that org.
- * Wave 1 fails closed (no Authorization Server configured), so this returns `undefined` for every
+ * Wave 2 fails closed (no Authorization Server configured), so this returns `undefined` for every
  * caller and external serving stays disabled (ADR-0051 §7).
  */
 async function verifyToken(req: Request, bearer?: string): Promise<AuthInfo | undefined> {
@@ -57,9 +75,4 @@ async function verifyToken(req: Request, bearer?: string): Promise<AuthInfo | un
   };
 }
 
-const authedHandler = withMcpAuth(mcpHandler, verifyToken, {
-  required: true,
-  resourceMetadataPath: '/.well-known/oauth-protected-resource',
-});
-
-export { authedHandler as GET, authedHandler as POST };
+export { handleMcpRequest as GET, handleMcpRequest as POST };

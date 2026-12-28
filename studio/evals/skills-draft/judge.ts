@@ -22,6 +22,15 @@ export const JUDGE_RUBRIC_VERSION = 'v1';
  *  2026-12-27: OpenRouter retired the `gemini-2.5-pro` slug; re-pinned to the current Gemini Pro. */
 export const JUDGE_MODEL = 'google/gemini-3.1-pro-preview';
 
+/**
+ * Output-token headroom for every eval gateway call (drafts and judge alike), passed to
+ * draftWithClaude's maxTokens arg; claude.ts clamps it to MAX_OUTPUT_TOKENS_CEILING. Production's
+ * 1024 default starves reasoning writers (GPT-5 mini/nano return an EMPTY draft) and truncates the
+ * judge's JSON, so the eval opts into more room. Shared here so run.ts and validate.ts stay identical
+ * (ai-evaluation rule 10 — same call, comparable scores). Production's ceiling is untouched.
+ */
+export const EVAL_MAX_TOKENS = 4096;
+
 export type JudgeScore = {
   g1: 'pass' | 'fail' | null;
   g3: 'pass' | 'fail' | null;
