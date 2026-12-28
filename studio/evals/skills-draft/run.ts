@@ -42,6 +42,7 @@ import {
   parseJudge,
   JUDGE_MODEL,
   JUDGE_RUBRIC_VERSION,
+  EVAL_MAX_TOKENS,
   type JudgeScore,
 } from './judge';
 
@@ -119,7 +120,7 @@ async function draftFor(
   redactedAsk: string,
 ): Promise<{ text: string; error?: string }> {
   if (dry) return { text: STANDIN };
-  const r = await draftWithClaude(system, redactedAsk, slug);
+  const r = await draftWithClaude(system, redactedAsk, slug, EVAL_MAX_TOKENS);
   return r.ok ? { text: r.text } : { text: '', error: r.message };
 }
 
@@ -182,7 +183,12 @@ async function main(): Promise<void> {
         code,
       };
       if (withJudge && !dry && cleaned) {
-        const jr = await draftWithClaude(judgeSystem(), judgeUser(testCase, cleaned), JUDGE_MODEL);
+        const jr = await draftWithClaude(
+          judgeSystem(),
+          judgeUser(testCase, cleaned),
+          JUDGE_MODEL,
+          EVAL_MAX_TOKENS,
+        );
         row.judge = jr.ok ? parseJudge(jr.text) : { parseError: jr.message };
       }
       rows.push(row);
