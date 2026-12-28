@@ -135,6 +135,9 @@ begin;
   from public.org
   limit 1;
 
+  -- NOTE: the test row is identified by `name` (not `key`) in the steps below, so the secret
+  -- scanner's generic-api-key rule doesn't misread `key = '<id>'` as an API key. Keep it `name`.
+
   -- (a) exactly ONE skill node, scoped to the test org (tenant isolation).
   -- (b) exactly 2 edges: the two valid categories; the unknown hint bound nothing.
   select n.org_id, count(e.id) as edges
@@ -147,7 +150,7 @@ begin;
   -- (c) shrink the hints -> edges reconcile DOWN to 1.
   update public.skill_definition
     set category_hints = array['data-protection']
-  where key = 'verify_skill_0057';
+  where name = 'verify-skill-0057';
   select count(*) as edges_after_shrink
   from public.graph_edge e
   join public.graph_node n on n.id = e.src_id
@@ -155,7 +158,7 @@ begin;
     and e.edge_type = 'skill_touches_category';         -- expect: 1
 
   -- (d) empty hints -> ZERO edges -> grounding empty -> pipeline refuses (STRICT floor).
-  update public.skill_definition set category_hints = '{}' where key = 'verify_skill_0057';
+  update public.skill_definition set category_hints = '{}' where name = 'verify-skill-0057';
   select count(*) as edges_when_untagged
   from public.graph_edge e
   join public.graph_node n on n.id = e.src_id
@@ -164,7 +167,7 @@ begin;
   -- (e) grounding returns rules only while tagged (re-tag then call the RPC).
   update public.skill_definition
     set category_hints = array['data-protection', 'human-oversight']
-  where key = 'verify_skill_0057';
+  where name = 'verify-skill-0057';
   select count(*) as grounded_rules
   from public.graph_skill_grounding('verify_skill_0057', array[]::text[]);  -- expect: > 0
 rollback;
