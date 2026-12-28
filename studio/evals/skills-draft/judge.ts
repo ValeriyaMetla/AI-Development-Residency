@@ -31,6 +31,14 @@ export const JUDGE_MODEL = 'google/gemini-3.1-pro-preview';
  */
 export const EVAL_MAX_TOKENS = 4096;
 
+/**
+ * Per-attempt timeout (ms) for eval calls. Production uses CLAUDE_TIMEOUT_MS (30s); reasoning writers
+ * (GPT-5 mini/nano) and the slow Gemini Pro judge can think past 30s on these prompts and otherwise
+ * abort with no draft, so the eval opts into more time. Shared so run.ts and validate.ts stay
+ * identical. Hard-capped by the gateway at MAX_TIMEOUT_MS_CEILING — the F-15/SR-19 bound is untouched.
+ */
+export const EVAL_TIMEOUT_MS = 120_000;
+
 export type JudgeScore = {
   g1: 'pass' | 'fail' | null;
   g3: 'pass' | 'fail' | null;

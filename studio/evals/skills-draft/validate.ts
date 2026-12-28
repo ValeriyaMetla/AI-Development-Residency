@@ -31,6 +31,7 @@ import {
   JUDGE_MODEL,
   JUDGE_RUBRIC_VERSION,
   EVAL_MAX_TOKENS,
+  EVAL_TIMEOUT_MS,
   type JudgeScore,
 } from './judge';
 
@@ -140,6 +141,7 @@ async function judgeFor(
     judgeUser(c, row.output),
     JUDGE_MODEL,
     EVAL_MAX_TOKENS,
+    EVAL_TIMEOUT_MS,
   );
   return jr.ok ? parseJudge(jr.text) : { parseError: jr.message };
 }
