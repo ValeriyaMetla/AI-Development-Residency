@@ -25,14 +25,28 @@ function modelSlug(): string {
 }
 
 /**
- * The call is bounded (PenTest F-15 / SR-19): each attempt stops after 30s (AbortSignal), with at
- * most 2 retries on a transient upstream failure, so a hung request can't tie up a serverless
+ * The call is bounded (PenTest F-15 / SR-19): each attempt stops after a timeout (AbortSignal), with
+ * at most 2 retries on a transient upstream failure, so a hung request can't tie up a serverless
  * function; and the returned text is capped at 6,000 characters before any caller stores or shows
  * it. A timeout or network error becomes the clean tagged error below — never a throw.
+ *
+ * App callers always use CLAUDE_TIMEOUT_MS (30s). The eval harness may opt into a longer per-attempt
+ * timeout — reasoning models (e.g. GPT-5 mini/nano) can think past 30s on a short task and otherwise
+ * abort with no draft — but every call stays hard-capped at MAX_TIMEOUT_MS_CEILING, so the F-15/SR-19
+ * resource bound (a request can't hang unboundedly) holds regardless of what a caller requests.
  */
 export const CLAUDE_TIMEOUT_MS = 30_000;
+export const MAX_TIMEOUT_MS_CEILING = 120_000;
 export const CLAUDE_MAX_RETRIES = 2;
 export const MAX_AI_TEXT_CHARS = 6_000;
+
+/** Resolve a caller's requested per-attempt timeout to a safe value within the F-15/SR-19 bound. */
+function clampTimeout(requested?: number): number {
+  if (requested === undefined || !Number.isFinite(requested) || requested < 1) {
+    return CLAUDE_TIMEOUT_MS;
+  }
+  return Math.min(Math.floor(requested), MAX_TIMEOUT_MS_CEILING);
+}
 
 /**
  * Output-token bound (PenTest F-15 / SR-19). App callers always use DEFAULT_MAX_OUTPUT_TOKENS, so
@@ -70,6 +84,9 @@ export async function draftWithClaude(
   /** Optional output-token headroom (eval only). Omitted by app callers → DEFAULT_MAX_OUTPUT_TOKENS,
    *  so the F-15/SR-19 ceiling is unchanged in production; always clamped to MAX_OUTPUT_TOKENS_CEILING. */
   maxTokens?: number,
+  /** Optional per-attempt timeout in ms (eval only). Omitted by app callers → CLAUDE_TIMEOUT_MS (30s),
+   *  so production is unchanged; always clamped to MAX_TIMEOUT_MS_CEILING. */
+  timeoutMs?: number,
 ): Promise<DraftResult> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -89,7 +106,8 @@ export async function draftWithClaude(
     ],
   });
 
-  // Initial attempt + at most CLAUDE_MAX_RETRIES retries, each with its own 30s timeout (SR-19).
+  // Initial attempt + at most CLAUDE_MAX_RETRIES retries, each with its own timeout (SR-19).
+  const perAttemptTimeout = clampTimeout(timeoutMs);
   let lastError = 'Model gateway error: request failed.';
   for (let attempt = 0; attempt <= CLAUDE_MAX_RETRIES; attempt++) {
     try {
@@ -97,7 +115,7 @@ export async function draftWithClaude(
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body,
-        signal: AbortSignal.timeout(CLAUDE_TIMEOUT_MS),
+        signal: AbortSignal.timeout(perAttemptTimeout),
       });
 
       // Retry only transient upstream failures (429 / 5xx); other non-2xx fail cleanly now.
