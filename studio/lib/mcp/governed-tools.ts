@@ -9,18 +9,21 @@
  *
  * This module is the TESTABLE CORE of a tool body: it validates input, calls the Domain pipeline, and
  * shapes the outcome into an MCP tool result. It takes an already-resolved {orgId, userId} identity —
- * resolving that from the validated OAuth token is the route's job (ADR-0051 §5) — so this file holds
- * no MCP/HTTP plumbing and is unit-tested directly.
+ * resolving that from the validated OAuth token is the route's job (ADR-0051 §5) — so the mapping and
+ * glue here hold no HTTP plumbing and are unit-tested directly.
  *
- * WAVE 2 / STEP 1 (walking skeleton): one Skill, the seeded hero `draft_thank_you`, is wired end to
- * end (tool -> pipeline -> result mapping) and proven by tests. Live serving still waits on real token
- * issuance (Step 2) — the route's auth fails closed until then (ADR-0051 §6/§7). Exposing ALL of an
- * org's active Skills needs Lane C's `listActiveSkills` seam and is Step 2.
+ * WAVE 2 / STEP 2a (catalog): `registerGovernedSkillTools` registers EVERY active Skill in the per-org
+ * catalog (`@/lib/data/mcp/catalog`) as its own governed tool, superseding Step 1's single hard-coded
+ * hero registration. Each tool body still runs the full pipeline via `runGovernedSkill`, so every
+ * guardrail stays server-side (ADR-0051 §1/§4) and the model only drafts (the invariant). Live serving
+ * still waits on real token issuance (Step 2b) — the route's auth fails closed until then (§6/§7).
  */
 import { z } from 'zod';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { runGovernedSkill, type RunResult } from '@/lib/domain/pipeline';
+import type { McpSkillCatalogEntry } from '@/lib/data/mcp/catalog';
 
-/** The seeded hero Skill exposed as a tool in the Step-1 walking skeleton (shared/system key). */
+/** The seeded hero Skill (shared/system key) — now one active entry among the catalog's tools. */
 export const HERO_SKILL_KEY = 'draft_thank_you';
 
 /**
@@ -109,4 +112,47 @@ export async function runGovernedSkillTool(
     orgId: ctx.orgId,
   });
   return toMcpToolResult(result);
+}
+
+/**
+ * The description shown to callers for a governed tool: the Skill's own description, plus a uniform
+ * note that the run is fully governed and may need human review (responsible-ai: disclose AI, and set
+ * the expectation that output is not auto-approved). Kept here so every registered tool reads the same.
+ */
+export function governedToolDescription(entry: McpSkillCatalogEntry): string {
+  return (
+    `${entry.description} Runs through your organization’s full server-side governance pipeline ` +
+    `(policy, PII handling, self-critique, rule-check, provenance, audit); the result may require ` +
+    `human review in the Studio before it can be used.`
+  );
+}
+
+/**
+ * Register every active Skill in the catalog as a governed MCP tool on this request's server
+ * (ADR-0051 §1). The tool NAME is the Skill's stable `key` (what the pipeline looks up); the title and
+ * description come from the store. Every tool shares one input schema and one body: resolve the
+ * authenticated identity from the VALIDATED token (never the caller's input, §5) and run the full
+ * pipeline via `runGovernedSkillTool`, which fails closed without an org AND run-by user. The `server`
+ * is typed as just the `registerTool` surface so this stays unit-testable with a fake registrar.
+ */
+export function registerGovernedSkillTools(
+  server: Pick<McpServer, 'registerTool'>,
+  skills: McpSkillCatalogEntry[],
+): void {
+  for (const skill of skills) {
+    server.registerTool(
+      skill.key,
+      {
+        title: skill.name,
+        description: governedToolDescription(skill),
+        inputSchema: governedSkillInputSchema,
+      },
+      async (args, ctx) => {
+        const authInfo = ctx.http?.authInfo;
+        const orgId = typeof authInfo?.extra?.orgId === 'string' ? authInfo.extra.orgId : '';
+        const userId = typeof authInfo?.extra?.userId === 'string' ? authInfo.extra.userId : '';
+        return runGovernedSkillTool(skill.key, args, { orgId, userId });
+      },
+    );
+  }
 }
