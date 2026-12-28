@@ -96,3 +96,23 @@ refusal, never to an ungrounded verdict.
 - **Wired (branch `claude/lane-b-grounding-wiring`):** Seam 1 + Seam 2 + the `runtimeCategories`
   helper and its tests. Gates cleared (Lane C D1 #206, copilot-ux #207/#210). CI typecheck/tests and
   an end-to-end app check remain.
+
+## Authored-Skill projection (ADR-0057)
+
+Grounding above resolves a Skill by a `skill` graph node. Only the **hero** was hand-seeded, so an
+**authored** Skill (`skill_definition`, ADR-0050) had no node → `graph_skill_grounding` returned
+empty → refuse-on-empty (GR-3) would block it. ADR-0057 closes that: a privileged, pinned
+`SECURITY DEFINER` trigger on `skill_definition` projects each **per-org** authored Skill into the
+graph as a `skill` node + `skill_touches_category` edges built from its `category_hints`
+(`20261218000000_graph_project_authored_skills.sql`).
+
+- **Strict floor:** zero valid categories → zero edges → empty grounding → GR-3 blocks (fail-closed).
+  No baseline default. An unknown hint binds nothing (it matches no category node).
+- **Tenant-safe:** tenant from `NEW.org_id` only; `search_path` pinned; no dynamic SQL from
+  `category_hints`; per-org only (the hero's global seed is untouched).
+- **Retrieval-only invariant held:** the trigger supplies what grounds a Skill; code (the pipeline)
+  still owns refuse-on-empty and the human gate.
+- **Verification:** no SQL test harness in CI, so the migration ships a commented `VERIFY` block for
+  a scripted live run (node upsert, edge reconcile on shrink, zero-category → empty → refuse, tenant
+  isolation). The tailored "tag your Skill" author message is a seam owned by the Guided Skill
+  Builder / Co-Pilot lane, not Lane B.
