@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import NextLink from 'next/link';
 import { listRunnableSkills, getMyOrgId } from '@/lib/data/runs';
@@ -31,14 +32,27 @@ export default async function SkillsPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box>
-        <Typography variant="h4" component="h1" gutterBottom>
-          Skills
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Run an everyday task as a governed Skill. Every run is checked against your policy and
-          recorded — you always see a draft to review before you use it.
-        </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 2,
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+        }}
+      >
+        <Box sx={{ flex: 1, minWidth: 260 }}>
+          <Typography variant="h4" component="h1" gutterBottom>
+            Skills
+          </Typography>
+          <Typography variant="body1" color="text.secondary">
+            Run an everyday task as a governed Skill. Every run is checked against your policy and
+            recorded — you always see a draft to review before you use it.
+          </Typography>
+        </Box>
+        <Button component={NextLink} href="/skills/new" variant="outlined" sx={{ flexShrink: 0 }}>
+          Create a Skill
+        </Button>
       </Box>
 
       {!activePolicy ? (
