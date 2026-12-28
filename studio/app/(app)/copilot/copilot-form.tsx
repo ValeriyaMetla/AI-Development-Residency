@@ -27,6 +27,7 @@ import {
 import { COPILOT_QUESTIONS, NONE_APPLY_ERROR, NONE_APPLY_LABEL } from './copilot-questions';
 import type { CopilotAssessmentResult } from '@/lib/domain/copilot-pipeline';
 import type { Citation } from '@/lib/domain/copilot-grounding';
+import type { PolicyCheckResult } from '@/lib/domain/copilot-policy-check';
 import { VERDICT_TITLES } from '@/lib/domain/copilot-review';
 
 // Titles are shared with the Human Review screen (`VERDICT_TITLES`), so both say the same words.
@@ -204,17 +205,23 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
         )}
       </Box>
 
-      {/* What the advice is grounded in (card CP-3). Minimal honest 3-way on the per-rule check
-          status (ADR-0055 task 4): the detailed disclosure — naming which rules applied and which
-          couldn't be individually checked — lands in task 5. 'unavailable' must never read as "all
-          clear": a failed policy read is stated plainly, not hidden. */}
+      {/* What the advice is grounded in (card CP-3). Honest per the per-rule check status (ADR-0055):
+          'unavailable' says the policy was NOT checked rather than reading as "all clear". The block
+          below names which rules applied and which couldn't be individually checked (task 5). */}
       <Typography variant="caption" color="text.secondary">
-        {r.policyCheck.status === 'checked'
-          ? 'Grounded in recognized AI standards and your organization’s policy.'
-          : r.policyCheck.status === 'unavailable'
-            ? 'Grounded in recognized AI standards (your organization’s policy couldn’t be checked just now).'
-            : 'Grounded in recognized AI standards (you haven’t set an org policy yet).'}
+        {r.policyCheck.status === 'checked' ? (
+          'Grounded in recognized AI standards and your organization’s policy.'
+        ) : r.policyCheck.status === 'unavailable' ? (
+          <>
+            Grounded in recognized AI standards. Your organization’s policy couldn’t be checked just
+            now — treat this as <strong>unverified against your policy</strong>.
+          </>
+        ) : (
+          'Grounded in recognized AI standards (you haven’t set an org policy yet).'
+        )}
       </Typography>
+
+      <PolicyCheckBlock policyCheck={r.policyCheck} />
 
       {r.saferWay && (
         <Box>
@@ -271,6 +278,84 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
       <Typography variant="caption" color="text.secondary">
         AI-assisted — a person decides.
       </Typography>
+    </Box>
+  );
+}
+
+/**
+ * The per-rule policy disclosure (ADR-0055 task 5). HONEST about what was checked: it names the
+ * active-policy rules that APPLY to this request, flags the ones that forced a human review, and
+ * lists the rules that couldn't be individually checked (not tied to a risk signal) so they are
+ * never silently dropped. Rendered only when the policy was actually checked AND there is something
+ * to say; the 'none' / 'unavailable' states are already stated in the grounding caption above.
+ * Presentation only — it reads `policyCheck` (decided in the Domain layer) and renders, no logic.
+ * Accessibility: real <ul>/<li> lists; "Required" is a word, never colour alone; org rule text is
+ * rendered by React (auto-escaped). Flagged for a manual keyboard + screen-reader pass before done.
+ */
+function PolicyCheckBlock({ policyCheck }: { policyCheck: PolicyCheckResult }) {
+  const { status, applied, uncategorized, escalated } = policyCheck;
+  if (status !== 'checked' || (applied.length === 0 && uncategorized.length === 0)) return null;
+
+  return (
+    <Box>
+      <Typography variant="subtitle2" gutterBottom>
+        Your organization’s policy
+      </Typography>
+
+      {applied.length > 0 && (
+        <>
+          <Typography variant="body2" sx={{ mb: 0.5 }}>
+            These policy rules apply here:
+          </Typography>
+          <Box component="ul" sx={{ mt: 0, mb: 0, pl: 3 }}>
+            {applied.map((rule) => (
+              <Box component="li" key={rule.ruleId} sx={{ mb: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, flexWrap: 'wrap' }}>
+                  <Typography variant="body2" component="span">
+                    {rule.ruleText}
+                  </Typography>
+                  {rule.mandatory && (
+                    <Chip label="Required" size="small" color="warning" variant="outlined" />
+                  )}
+                </Box>
+                {rule.citation && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {rule.citation}
+                  </Typography>
+                )}
+              </Box>
+            ))}
+          </Box>
+          {escalated && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              A required policy rule applies, so a person must review this before it’s used.
+            </Typography>
+          )}
+        </>
+      )}
+
+      {uncategorized.length > 0 && (
+        <Box sx={{ mt: applied.length > 0 ? 1.5 : 0 }}>
+          <Typography variant="body2" sx={{ mb: 0.5 }}>
+            These policy rules couldn’t be individually checked here (they aren’t tied to a risk
+            signal) — review them yourself:
+          </Typography>
+          <Box component="ul" sx={{ mt: 0, mb: 0, pl: 3 }}>
+            {uncategorized.map((rule) => (
+              <Box component="li" key={rule.ruleId} sx={{ mb: 0.5 }}>
+                <Typography variant="body2" component="span">
+                  {rule.ruleText}
+                </Typography>
+                {rule.citation && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {rule.citation}
+                  </Typography>
+                )}
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 }
