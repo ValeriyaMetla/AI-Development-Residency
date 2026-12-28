@@ -17,6 +17,8 @@ import {
   HERO_SKILL_KEY,
   MAX_TOOL_INPUT_CHARS,
   governedSkillInputSchema,
+  governedToolDescription,
+  registerGovernedSkillTools,
   runGovernedSkillTool,
   toMcpToolResult,
 } from '@/lib/mcp/governed-tools';
@@ -150,6 +152,94 @@ describe('runGovernedSkillTool', () => {
       },
     );
     expect(r.isError).toBe(true);
+    expect(runGovernedSkill).not.toHaveBeenCalled();
+  });
+});
+
+describe('governedToolDescription', () => {
+  it('keeps the Skill’s own description and adds the uniform governance/review note', () => {
+    const d = governedToolDescription({
+      key: 'k',
+      name: 'n',
+      description: 'Draft a thank-you note.',
+    });
+    expect(d).toContain('Draft a thank-you note.');
+    expect(d).toContain('governance pipeline');
+    expect(d).toContain('human review');
+  });
+});
+
+describe('registerGovernedSkillTools', () => {
+  type Registered = {
+    name: string;
+    config: { title?: string; description?: string; inputSchema?: unknown };
+    cb: (
+      args: { userInput: string },
+      ctx: unknown,
+    ) => Promise<{ content: { type: 'text'; text: string }[]; isError?: boolean }>;
+  };
+  function fakeRegistrar() {
+    const calls: Registered[] = [];
+    const server = {
+      registerTool: (name: string, config: Registered['config'], cb: Registered['cb']) => {
+        calls.push({ name, config, cb });
+      },
+    };
+    return { server, calls };
+  }
+  const register = (
+    server: unknown,
+    skills: { key: string; name: string; description: string }[],
+  ) =>
+    registerGovernedSkillTools(server as Parameters<typeof registerGovernedSkillTools>[0], skills);
+
+  const CATALOG = [
+    { key: 'draft_thank_you', name: 'draft-thank-you', description: 'Thank a donor.' },
+    { key: 'summarize', name: 'summarize', description: 'Summarize a note.' },
+  ];
+  const AUTHED_CTX = { http: { authInfo: { extra: { orgId: 'org-1', userId: 'user-1' } } } };
+
+  it('registers one tool per catalog entry: name = key, title = name, governed description', () => {
+    const { server, calls } = fakeRegistrar();
+    register(server, CATALOG);
+
+    expect(calls.map((c) => c.name)).toEqual(['draft_thank_you', 'summarize']);
+    expect(calls[0].config.title).toBe('draft-thank-you');
+    expect(calls[0].config.description).toContain('Thank a donor.');
+    expect(calls[0].config.description).toContain('human review');
+    expect(calls[0].config.inputSchema).toBe(governedSkillInputSchema);
+  });
+
+  it('registers nothing for an empty catalog', () => {
+    const { server, calls } = fakeRegistrar();
+    register(server, []);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('routes a tool call to its own Skill key, with identity from the validated token', async () => {
+    vi.mocked(runGovernedSkill).mockResolvedValue(completed('Thanks!'));
+    const { server, calls } = fakeRegistrar();
+    register(server, CATALOG);
+
+    const r = await calls[1].cb({ userInput: 'summarize this' }, AUTHED_CTX);
+
+    expect(runGovernedSkill).toHaveBeenCalledWith({
+      skillKey: 'summarize', // the SECOND tool routes to its own key, not the first
+      userInput: 'summarize this',
+      userId: 'user-1',
+      orgId: 'org-1',
+    });
+    expect(r.content[0].text).toContain('Thanks!');
+  });
+
+  it('a registered tool fails closed when the call carries no validated identity', async () => {
+    const { server, calls } = fakeRegistrar();
+    register(server, CATALOG);
+
+    const r = await calls[0].cb({ userInput: 'x' }, { http: { authInfo: undefined } });
+
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toBe('Not authorized.');
     expect(runGovernedSkill).not.toHaveBeenCalled();
   });
 });
