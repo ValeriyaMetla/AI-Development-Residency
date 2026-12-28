@@ -1,0 +1,14 @@
+# gitleaks false-positive allowlist — fingerprint-scoped.
+#
+# Each line is ONE reviewed finding, pinned to its exact commit:file:rule:line. This keeps the
+# secret scanner FULLY STRICT everywhere else — a real secret, even in this same file, is still
+# caught. Do NOT broaden these into a path- or rule-level allowlist.
+#
+# ADR-0057: the generic-api-key rule misread `key = 'verify_skill_0057'` inside the migration's
+# COMMENTED-OUT /* VERIFY */ block (a throwaway test identifier in inert SQL) as an API key. The
+# branch tip was already fixed to filter the test row by `name`; these three entries clear the same
+# false positive in the earlier commit 80595bf that first introduced the line, so the PR-level
+# history scan passes. Not a secret.
+80595bf8a31c5aa75f2514c221381f1e36c1ff20:studio/supabase/migrations/20261218000000_graph_project_authored_skills.sql:generic-api-key:150
+80595bf8a31c5aa75f2514c221381f1e36c1ff20:studio/supabase/migrations/20261218000000_graph_project_authored_skills.sql:generic-api-key:158
+80595bf8a31c5aa75f2514c221381f1e36c1ff20:studio/supabase/migrations/20261218000000_graph_project_authored_skills.sql:generic-api-key:167
