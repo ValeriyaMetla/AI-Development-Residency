@@ -30,6 +30,7 @@ import {
   parseJudge,
   JUDGE_MODEL,
   JUDGE_RUBRIC_VERSION,
+  EVAL_MAX_TOKENS,
   type JudgeScore,
 } from './judge';
 
@@ -92,7 +93,12 @@ async function judgeFor(
   const c = caseById(row.caseId);
   if (!c) return { parseError: `no case for ${row.caseId}` };
   if (dry) return { g1: 'pass', g3: 'pass', g4: 'pass', a2: 4, a3: 4, evidence: '' };
-  const jr = await draftWithClaude(judgeSystem(), judgeUser(c, row.output), JUDGE_MODEL);
+  const jr = await draftWithClaude(
+    judgeSystem(),
+    judgeUser(c, row.output),
+    JUDGE_MODEL,
+    EVAL_MAX_TOKENS,
+  );
   return jr.ok ? parseJudge(jr.text) : { parseError: jr.message };
 }
 

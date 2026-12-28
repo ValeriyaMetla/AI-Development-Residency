@@ -34,6 +34,25 @@ export const CLAUDE_TIMEOUT_MS = 30_000;
 export const CLAUDE_MAX_RETRIES = 2;
 export const MAX_AI_TEXT_CHARS = 6_000;
 
+/**
+ * Output-token bound (PenTest F-15 / SR-19). App callers always use DEFAULT_MAX_OUTPUT_TOKENS, so
+ * the production ceiling is unchanged. The eval harness may opt into more headroom — reasoning
+ * models (e.g. GPT-5 mini/nano) otherwise spend the whole budget on hidden reasoning and return an
+ * EMPTY draft, and the judge's JSON gets truncated — but every call stays hard-capped at
+ * MAX_OUTPUT_TOKENS_CEILING, so the resource bound holds regardless of what a caller requests. The
+ * returned text is still capped at MAX_AI_TEXT_CHARS on top of this.
+ */
+export const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
+export const MAX_OUTPUT_TOKENS_CEILING = 8192;
+
+/** Resolve a caller's requested output-token limit to a safe value within the F-15/SR-19 bound. */
+function clampOutputTokens(requested?: number): number {
+  if (requested === undefined || !Number.isFinite(requested) || requested < 1) {
+    return DEFAULT_MAX_OUTPUT_TOKENS;
+  }
+  return Math.min(Math.floor(requested), MAX_OUTPUT_TOKENS_CEILING);
+}
+
 export type DraftResult =
   { ok: true; text: string } | { ok: false; reason: 'refused' | 'error'; message: string };
 
@@ -48,6 +67,9 @@ export async function draftWithClaude(
   /** Optional per-call model slug override (config, ADR-0045). Defaults to OPENROUTER_MODEL /
    *  DEFAULT_MODEL, so app callers are unchanged; the eval harness passes a candidate slug. */
   model?: string,
+  /** Optional output-token headroom (eval only). Omitted by app callers → DEFAULT_MAX_OUTPUT_TOKENS,
+   *  so the F-15/SR-19 ceiling is unchanged in production; always clamped to MAX_OUTPUT_TOKENS_CEILING. */
+  maxTokens?: number,
 ): Promise<DraftResult> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -60,7 +82,7 @@ export async function draftWithClaude(
 
   const body = JSON.stringify({
     model: model?.trim() || modelSlug(),
-    max_tokens: 1024,
+    max_tokens: clampOutputTokens(maxTokens),
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userInput },
