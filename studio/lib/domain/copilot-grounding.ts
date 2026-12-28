@@ -1,4 +1,5 @@
 import type { Reason, CopilotVerdict, CopilotTier, Signals, SaferWay } from '@/lib/domain/copilot';
+import type { PolicyCheckResult } from '@/lib/domain/copilot-policy-check';
 
 /**
  * Co-Pilot grounding (Domain layer, ADR-0010 §6). PURE functions that attach REAL citations to the
@@ -57,8 +58,9 @@ export function baselineCitations(citations: CitationMap): Citation[] {
 /**
  * The full recommendation object persisted to copilot_assessment.recommendation (jsonb) and
  * rendered by the UI (design §5.2). The deterministic parts come from the engine + grounding;
- * `summary` is the LLM's (or a templated) one-line explanation; `policyApplied` records whether an
- * active org policy was in force at assessment time.
+ * `summary` is the LLM's (or a templated) one-line explanation; `policyCheck` records the per-rule
+ * check against the org's active policy (ADR-0055) — which rules applied, which couldn't be
+ * individually checked, and whether a mandatory applied rule escalated the verdict to needs-review.
  */
 export type FinalRecommendation = {
   verdict: CopilotVerdict;
@@ -70,5 +72,5 @@ export type FinalRecommendation = {
   baselineRules: Citation[];
   saferWay: SaferWay | null;
   humanDecisionRequired: boolean;
-  policyApplied: boolean;
+  policyCheck: PolicyCheckResult;
 };

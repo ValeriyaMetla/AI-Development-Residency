@@ -12,13 +12,13 @@ vi.mock('@/lib/data/runs', () => ({
   updateTaskRunStatus: vi.fn(),
   writeAuditEvent: vi.fn(),
 }));
-vi.mock('@/lib/data/policy', () => ({ getActivePolicy: vi.fn() }));
+vi.mock('@/lib/data/policy', () => ({ getActivePolicyRules: vi.fn() }));
 vi.mock('@/lib/data/graph-grounding', () => ({ getCatalogRulesFromGraph: vi.fn() }));
 vi.mock('@/lib/data/copilot', () => ({ saveCopilotAssessment: vi.fn() }));
 
 import { draftWithClaude } from '@/lib/data/claude';
 import { createTaskRun, getSkillByKey, writeAuditEvent } from '@/lib/data/runs';
-import { getActivePolicy } from '@/lib/data/policy';
+import { getActivePolicyRules } from '@/lib/data/policy';
 import { getCatalogRulesFromGraph } from '@/lib/data/graph-grounding';
 import { saveCopilotAssessment } from '@/lib/data/copilot';
 import { removedNotice, runCopilotAssessment } from '@/lib/domain/copilot-pipeline';
@@ -44,6 +44,29 @@ const NONE = {
   outputLeavesOrg: false,
 } as unknown as SignalInput;
 const SENSITIVE = { ...NONE, sensitiveData: true } as unknown as SignalInput;
+// outputLeavesOrg → limited tier → use_with_conditions with NO human gate: the one tier where a
+// mandatory policy rule's escalation is observable (it flips the gate; the verdict stays put).
+const OUTPUT = { ...NONE, outputLeavesOrg: true } as unknown as SignalInput;
+
+// A transparency-provenance rule — the category outputLeavesOrg activates, so it APPLIES on OUTPUT.
+const policyRule = (over: Record<string, unknown>) => ({
+  id: 'pr1',
+  policyId: 'pol-1',
+  ruleText: 'Label AI-assisted content before it leaves the org.',
+  standardRuleId: null,
+  citation: 'EU AI Act Art. 50',
+  category: 'transparency-provenance',
+  riskTier: 'all',
+  origin: 'custom',
+  isBaselineSafety: false,
+  needsReview: false,
+  sourceQuestion: null,
+  suggestionKey: null,
+  createdAt: '2026-01-01T00:00:00Z',
+  ...over,
+});
+const withRules = (rules: unknown[]) =>
+  ({ kind: 'rules', policy: { id: 'pol-1' }, rules }) as never;
 
 function run(userInput: string, signals: SignalInput = NONE) {
   return runCopilotAssessment({ userInput, signals, userId: 'u1', orgId: 'o1' });
@@ -62,7 +85,7 @@ function everythingSent(): string {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getSkillByKey).mockResolvedValue({ id: 's1' } as never);
-  vi.mocked(getActivePolicy).mockResolvedValue(null);
+  vi.mocked(getActivePolicyRules).mockResolvedValue({ kind: 'none' } as never);
   vi.mocked(getCatalogRulesFromGraph).mockResolvedValue([
     {
       code: 'nist-human-oversight',
@@ -137,6 +160,65 @@ describe('Co-Pilot strips personal details before storing or sending', () => {
     expect(types).toEqual(['copilot_assessed']);
     if (result.status === 'blocked') throw new Error('blocked');
     expect(result.piiNotice).toBeNull();
+  });
+});
+
+describe('per-rule policy check + verdict escalation (ADR-0055 task 4)', () => {
+  it('no active policy → policyCheck.status none, nothing escalated, run completes', async () => {
+    const r = await run(CLEAN, OUTPUT);
+    if (r.status === 'blocked') throw new Error('blocked');
+    expect(r.recommendation.policyCheck.status).toBe('none');
+    expect(r.recommendation.policyCheck.escalated).toBe(false);
+    expect(r.status).toBe('completed');
+  });
+
+  it('a mandatory applicable rule escalates to needs-review — base verdict/tier unchanged', async () => {
+    vi.mocked(getActivePolicyRules).mockResolvedValue(
+      withRules([policyRule({ needsReview: true })]),
+    );
+    const r = await run(CLEAN, OUTPUT);
+    if (r.status === 'blocked') throw new Error('blocked');
+    // base tiering is untouched: outputLeavesOrg → limited → use_with_conditions
+    expect(r.recommendation.tier).toBe('limited');
+    expect(r.recommendation.verdict).toBe('use_with_conditions');
+    // ...but the org's own mandatory rule widened the human gate
+    expect(r.recommendation.policyCheck.applied).toHaveLength(1);
+    expect(r.recommendation.policyCheck.escalated).toBe(true);
+    expect(r.recommendation.humanDecisionRequired).toBe(true);
+    expect(r.status).toBe('needs_review');
+  });
+
+  it('a non-mandatory applicable rule applies but changes neither the verdict nor the gate', async () => {
+    vi.mocked(getActivePolicyRules).mockResolvedValue(withRules([policyRule({})]));
+    const r = await run(CLEAN, OUTPUT);
+    if (r.status === 'blocked') throw new Error('blocked');
+    expect(r.recommendation.policyCheck.applied).toHaveLength(1);
+    expect(r.recommendation.policyCheck.escalated).toBe(false);
+    expect(r.recommendation.humanDecisionRequired).toBe(false);
+    expect(r.status).toBe('completed');
+  });
+
+  it('fail-closed: an unavailable rules read is surfaced, never treated as all-clear', async () => {
+    vi.mocked(getActivePolicyRules).mockResolvedValue({
+      kind: 'unavailable',
+      policy: { id: 'pol-1' },
+    } as never);
+    const r = await run(CLEAN, OUTPUT);
+    if (r.status === 'blocked') throw new Error('blocked');
+    expect(r.recommendation.policyCheck.status).toBe('unavailable');
+    expect(r.recommendation.policyCheck.applied).toEqual([]);
+    expect(r.recommendation.policyCheck.escalated).toBe(false);
+  });
+
+  it('a mandatory rule in an uncheckable category is surfaced (uncategorized), not escalated', async () => {
+    vi.mocked(getActivePolicyRules).mockResolvedValue(
+      withRules([policyRule({ category: 'brand-voice', needsReview: true })]),
+    );
+    const r = await run(CLEAN, OUTPUT);
+    if (r.status === 'blocked') throw new Error('blocked');
+    expect(r.recommendation.policyCheck.uncategorized).toHaveLength(1);
+    expect(r.recommendation.policyCheck.escalated).toBe(false);
+    expect(r.status).toBe('completed');
   });
 });
 

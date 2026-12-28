@@ -204,13 +204,16 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
         )}
       </Box>
 
-      {/* What the advice is grounded in — moved up near the top where it's seen (card CP-3). Honest
-          wording for today: the verdict is grounded in the standards engine, and the org policy where
-          it applies — NOT a per-rule policy check (that claim lands with the Wave-2 grounding fix). */}
+      {/* What the advice is grounded in (card CP-3). Minimal honest 3-way on the per-rule check
+          status (ADR-0055 task 4): the detailed disclosure — naming which rules applied and which
+          couldn't be individually checked — lands in task 5. 'unavailable' must never read as "all
+          clear": a failed policy read is stated plainly, not hidden. */}
       <Typography variant="caption" color="text.secondary">
-        {r.policyApplied
+        {r.policyCheck.status === 'checked'
           ? 'Grounded in recognized AI standards and your organization’s policy.'
-          : 'Grounded in recognized AI standards (you haven’t set an org policy yet).'}
+          : r.policyCheck.status === 'unavailable'
+            ? 'Grounded in recognized AI standards (your organization’s policy couldn’t be checked just now).'
+            : 'Grounded in recognized AI standards (you haven’t set an org policy yet).'}
       </Typography>
 
       {r.saferWay && (

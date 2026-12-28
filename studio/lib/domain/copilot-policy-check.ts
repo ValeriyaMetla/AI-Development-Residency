@@ -1,4 +1,4 @@
-import type { PolicyRule } from '@/lib/data/policy';
+import type { PolicyRule, ActivePolicyRulesResult } from '@/lib/data/policy';
 import { SIGNAL_CATEGORIES } from '@/lib/domain/copilot';
 
 /**
@@ -84,4 +84,52 @@ export function checkPolicyRules(
       citation: rule.citation,
     };
   });
+}
+
+/**
+ * The per-rule check folded for the pipeline + UI (ADR-0055 task 4). `status` tells the three cases
+ * apart HONESTLY — 'checked' (the org's active-policy rules were read and classified), 'none' (the
+ * org set no active policy), and 'unavailable' (the rules read FAILED: fail-closed, and never to be
+ * shown as "all clear"). `applied` and `uncategorized` carry the rules themselves so the UI can name
+ * them; `escalated` is true when an applied rule was mandatory and forced the verdict to needs-review.
+ */
+export type PolicyCheckResult = {
+  status: 'checked' | 'none' | 'unavailable';
+  applied: RuleApplication[];
+  uncategorized: RuleApplication[];
+  escalated: boolean;
+};
+
+/**
+ * True when any APPLICABLE rule is mandatory — the deterministic trigger that escalates the verdict
+ * to needs-review (ADR-0055 §5). Uncategorized rules never escalate (they aren't "applicable"); they
+ * are surfaced for a human to see instead. A pure fold over the task-3 results.
+ */
+export function policyForcesReview(applications: RuleApplication[]): boolean {
+  return applications.some((a) => a.status === 'applies' && a.mandatory);
+}
+
+/**
+ * Fold the fail-closed active-policy rules read + the run's active categories into the pipeline/UI
+ * summary (ADR-0055 task 4). 'none' and 'unavailable' carry no rules (honest empties — a failed read
+ * is NOT silently "no rules"); 'rules' classifies them, buckets applied + uncategorized, and sets
+ * `escalated`. Pure — no DB, no model, no verdict move of its own.
+ */
+export function summarizePolicyCheck(
+  result: ActivePolicyRulesResult,
+  activeCategories: string[],
+): PolicyCheckResult {
+  if (result.kind === 'none') {
+    return { status: 'none', applied: [], uncategorized: [], escalated: false };
+  }
+  if (result.kind === 'unavailable') {
+    return { status: 'unavailable', applied: [], uncategorized: [], escalated: false };
+  }
+  const applications = checkPolicyRules(result.rules, activeCategories);
+  return {
+    status: 'checked',
+    applied: applications.filter((a) => a.status === 'applies'),
+    uncategorized: applications.filter((a) => a.status === 'uncategorized'),
+    escalated: policyForcesReview(applications),
+  };
 }
