@@ -7,14 +7,23 @@ import {
   SESSION_STARTED_COOKIE,
   authCookieOptions,
 } from '@/lib/data/supabase/cookie-options';
+import { getRequestScopedClient } from '@/lib/data/supabase/request-client';
 
 /**
  * Server-side Supabase client (Data-Source layer, ADR-0003).
  *
  * Uses the user's session cookies, so queries run under that user's JWT and
  * Row-Level Security applies (ADR-12). Never uses the service-role key.
+ *
+ * When a request-scoped client is active (an MCP request that wrapped its handling in
+ * `runWithClient`, ADR-0059 §3), this returns that token-scoped client instead — so the governed
+ * pipeline and the tool catalog run under the MCP caller's RLS identity without any pipeline change.
+ * Outside that scope (the normal web app) the cookie-based client is built exactly as before.
  */
 export async function createClient() {
+  const override = getRequestScopedClient();
+  if (override) return override;
+
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -41,6 +50,38 @@ export async function createClient() {
     },
   );
 }
+
+/**
+ * A Supabase client authenticated by an OAuth bearer access token instead of session cookies
+ * (Data-Source, ADR-0059 §3). Used by the per-org MCP server: the token rides in the `Authorization`
+ * header, so PostgREST reads run under that token's RLS identity, and `supabase.auth.getUser(token)`
+ * validates the token against our Supabase project. Uses the publishable anon key only — never the
+ * service-role key — so RLS is never bypassed. No cookies are read or written in this context.
+ */
+export function createClientWithToken(accessToken: string) {
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      cookies: {
+        getAll() {
+          return [];
+        },
+        setAll() {
+          // No cookies in the MCP (token) context — nothing to persist.
+        },
+      },
+    },
+  );
+}
+
+/**
+ * The exact server-side Supabase client type both factories return. Derived from the real
+ * `createClientWithToken` call so it matches `createClient()`'s precise type — used by the
+ * request-scoped override (ADR-0059 §3) so routing through it never widens the client type.
+ */
+export type SupabaseServerClient = ReturnType<typeof createClientWithToken>;
 
 /**
  * The currently authenticated user, validated against Supabase (not just read

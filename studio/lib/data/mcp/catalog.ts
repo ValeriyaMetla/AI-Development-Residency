@@ -32,28 +32,36 @@ type CatalogRow = {
  * wins over the shared default (`org_id` nulls last, first-write-per-key wins). Returns [] on a read
  * error, so the server then registers no tools (fail-safe — never a partial or cross-org catalog).
  *
- * NOTE (Wave 2, ADR-0051 §6/§7): the scope is whatever identity the request's Supabase client
- * carries. Live per-org serving depends on Step 2b supplying an org-authenticated client for the MCP
- * (OAuth) context; until then the route's auth fails closed and this is never reached over HTTP.
+ * NOTE (Wave 2, ADR-0059 §3): the scope is whatever identity the request's Supabase client carries.
+ * The MCP route wraps its handling in a token-scoped client, so over HTTP this runs under the OAuth
+ * caller's RLS; in the normal web app it runs under the session cookie's client.
+ *
+ * Any failure — a read error OR a thrown client/connection error — returns [], so the server then
+ * registers no tools (fail-safe: never a partial or cross-org catalog, never a crashed handshake).
  */
 export async function listActiveSkills(): Promise<McpSkillCatalogEntry[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('skill_definition')
-    .select('key, name, description, org_id')
-    .eq('status', 'active')
-    // Own-org rows first (nulls last), so an org override precedes the shared default for a key.
-    .order('org_id', { ascending: true, nullsFirst: false });
-  if (error) {
-    console.error('listActiveSkills failed:', error.message);
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('skill_definition')
+      .select('key, name, description, org_id')
+      .eq('status', 'active')
+      // Own-org rows first (nulls last), so an org override precedes the shared default for a key.
+      .order('org_id', { ascending: true, nullsFirst: false });
+    if (error) {
+      console.error('listActiveSkills failed:', error.message);
+      return [];
+    }
+    const byKey = new Map<string, McpSkillCatalogEntry>();
+    for (const row of (data ?? []) as CatalogRow[]) {
+      // First write per key wins (own-org precedes shared); don't let the shared row overwrite it.
+      if (!byKey.has(row.key)) {
+        byKey.set(row.key, { key: row.key, name: row.name, description: row.description });
+      }
+    }
+    return [...byKey.values()];
+  } catch (err) {
+    console.error('listActiveSkills threw:', err instanceof Error ? err.message : err);
     return [];
   }
-  const byKey = new Map<string, McpSkillCatalogEntry>();
-  for (const row of (data ?? []) as CatalogRow[]) {
-    // First write per key wins (own-org precedes shared); don't let the shared row overwrite it.
-    if (!byKey.has(row.key)) {
-      byKey.set(row.key, { key: row.key, name: row.name, description: row.description });
-    }
-  }
-  return [...byKey.values()];
 }

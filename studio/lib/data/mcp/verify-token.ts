@@ -7,18 +7,23 @@
  * verification — it is the only place that will reach the external Authorization Server / JWKS
  * (the Leak Test, ADR-0003), so the route handler stays a thin trust boundary.
  *
- * WAVE 1 (this file) is PLUMBING. The Authorization Server is not configured yet, and external
- * serving stays disabled until the external human-gate decision (ADR-0051 §7 / build-plan 4d). So
- * verification FAILS CLOSED — every token is rejected — until the issuer / JWKS / audience are
- * configured and the real check is wired in Wave 2. That is deliberate, not a stub that silently
- * allows: the endpoint stands up and the auth seam exists, but it trusts no caller.
+ * WAVE 2 (ADR-0059) wires the real check for the FIRST-PARTY caller: the bearer is a Supabase-Auth
+ * JWT, validated via `supabase.auth.getUser(token)` against our Supabase project, and the org is
+ * bound by the user's own `profile.org_id` under RLS (not a per-org audience claim — ADR-0059 §2
+ * refines ADR-0051 §6 for Wave 2). It still FAILS CLOSED when the config seam is unset (the enable
+ * gate — a secure default so the endpoint serves no one until ops configures it), on an invalid
+ * token, or on an org mismatch. A dedicated external Authorization Server (JWKS / per-org audience)
+ * is deferred to build-plan 4d; only the token issuer swaps then (ADR-0059 §5).
  */
+import { createClientWithToken } from '@/lib/data/supabase/server';
 
 /** A verified token's identity, already matched to the org in the request path. */
 export type McpAuthResult = {
-  /** The org this token is audience-bound to (equals the path's org, or verification fails). */
+  /** The org this caller is bound to (equals the path's org, or verification fails). */
   orgId: string;
-  /** OAuth scopes granted to the token (least-privilege; populated at Wave-2 issuance). */
+  /** The accountable Supabase user the token authenticates — the run-by identity for the audit trail. */
+  userId: string;
+  /** OAuth scopes granted to the token (least-privilege; reserved for the Wave-3 / 4d AS). */
   scopes: string[];
   /** The OAuth client the token was issued to — recorded for audit/provenance. */
   clientId: string;
@@ -64,29 +69,41 @@ export function loadMcpOAuthConfig(
 }
 
 /**
- * Verify an incoming bearer token for the org parsed from the request path.
+ * Verify an incoming bearer token for the org parsed from the request path (ADR-0059).
  *
- * Returns the auth result only when the token is valid AND audience-bound to `expectedOrgId`;
- * returns null (reject) otherwise. The org is taken from the validated token's audience, never
- * trusted from the path — the path only says which org's audience the token must carry.
+ * Returns the auth result only when the token is a valid Supabase-Auth JWT AND the authenticated
+ * user belongs to `expectedOrgId`; returns null (reject) otherwise. The org is bound by the user's
+ * own `profile.org_id` read under RLS, never trusted from the path — the path only says which org
+ * the caller must belong to.
  *
- * WAVE 1: always null, because the Authorization Server is not configured, so the server fails
- * closed and serves no caller (ADR-0051 §6/§7). Wave 2 implements the marked steps.
+ * Fails closed when the config seam is unset (the enable gate — a secure default, so MCP serving is
+ * off until ops configures it), on a missing token/org, on an invalid token, or on an org mismatch.
  */
 export async function verifyMcpAccessToken(
   token: string,
   expectedOrgId: string,
   config: McpOAuthConfig | null = loadMcpOAuthConfig(),
 ): Promise<McpAuthResult | null> {
-  // Fail closed on a missing token, an unknown org, or an unconfigured Authorization Server.
+  // Fail closed on a missing token, an unknown org, or MCP serving not enabled (config seam unset).
   if (!token || !expectedOrgId || !config) return null;
 
-  // WAVE 2 wires the real validation HERE — the one external hop (JWKS), kept in this layer by the
-  // Leak Test (ADR-0003):
-  //   1. fetch + cache the JWKS from `config.jwksUrl`;
-  //   2. verify the JWT signature, issuer (`config.issuer`) and expiry;
-  //   3. require audience === `config.audienceFor(expectedOrgId)` (per-org, audience-bound);
-  //   4. return { orgId: expectedOrgId, scopes, clientId }, else null.
-  // Until then, no token is accepted — the server stands up but serves nothing.
-  return null;
+  // The one external hop, kept in this layer by the Leak Test (ADR-0003): validate the bearer as a
+  // Supabase-Auth JWT. getUser checks it against our Supabase project (signature, expiry, issuer).
+  const supabase = createClientWithToken(token);
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser(token);
+  if (userError || !user) return null;
+
+  // Org binding (ADR-0059 §2): the user's own profile row — read under their RLS — must carry the
+  // org in the request path. A user aimed at another org's path fails closed here.
+  const { data: profile, error: profileError } = await supabase
+    .from('profile')
+    .select('org_id')
+    .maybeSingle();
+  if (profileError || !profile || profile.org_id !== expectedOrgId) return null;
+
+  // Bound to this org via user + RLS; the accountable run-by identity is the Supabase user.
+  return { orgId: expectedOrgId, userId: user.id, clientId: user.id, scopes: [] };
 }
