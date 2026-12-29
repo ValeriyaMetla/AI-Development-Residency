@@ -64,21 +64,29 @@ export async function getSkillByKey(key: string): Promise<{ id: string; name: st
 
 export async function createTaskRun(params: {
   orgId: string;
-  skillId: string;
+  /** A run of a legacy/active `skill` row. Exactly one of skillId / skillDefinitionId is set (DB CHECK, ADR-0061). */
+  skillId?: string;
+  /** A run of an authored `skill_definition` — D5 test-before-submit now, Wave-2 real runs later. */
+  skillDefinitionId?: string;
   runBy: string;
   inputSummary: string;
   policyId?: string | null;
+  /** A test-before-submit run (ADR-0056/0061): logged + audited, but kept out of Approvals, usage, and the cap. */
+  isTest?: boolean;
 }): Promise<string | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('task_run')
     .insert({
       org_id: params.orgId,
-      skill_id: params.skillId,
+      // Exactly one of these is set; the DB CHECK (ADR-0061) rejects both-or-neither.
+      skill_id: params.skillId ?? null,
+      skill_definition_id: params.skillDefinitionId ?? null,
       run_by: params.runBy,
       status: 'running',
       input_summary: params.inputSummary,
       policy_id: params.policyId ?? null,
+      is_test: params.isTest ?? false,
     })
     .select('id')
     .single();
@@ -219,6 +227,9 @@ export async function listPendingReviews(): Promise<PendingReview[] | null> {
         'guardrail_check ( check_type, result, reason_plain )',
     )
     .eq('status', 'needs_review')
+    // Test-before-submit runs (ADR-0061) are logged + audited but never enter the human-approval
+    // queue — they aren't real work awaiting a decision.
+    .eq('is_test', false)
     // Oldest first, so what has waited longest is seen first (card "Tell leaders when something
     // is waiting for their review").
     .order('created_at', { ascending: true });
@@ -264,6 +275,8 @@ export async function countPendingReviews(): Promise<PendingReviewsSummary | nul
     .from('task_run')
     .select('created_at', { count: 'exact' })
     .eq('status', 'needs_review')
+    // Exclude test-before-submit runs (ADR-0061) from the review count.
+    .eq('is_test', false)
     .order('created_at', { ascending: true })
     .limit(1);
   if (error || count === null) {

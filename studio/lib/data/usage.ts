@@ -31,7 +31,10 @@ export async function countOrgRuns(): Promise<number | null> {
   const supabase = await createClient();
   const { count, error } = await supabase
     .from('task_run')
-    .select('id', { count: 'exact', head: true });
+    .select('id', { count: 'exact', head: true })
+    // Test-before-submit runs (ADR-0061) are logged + audited but are not real usage. Authored
+    // (active) runs reach this view only in Wave 2, which owns how they are shown.
+    .eq('is_test', false);
   if (error) {
     console.error('countOrgRuns failed:', error.message);
     return null;
@@ -51,6 +54,8 @@ export async function getRunSummariesSince(sinceIso: string): Promise<RunSummary
     .from('task_run')
     .select('status, created_at, skill:skill_id(name)')
     .gte('created_at', sinceIso)
+    // Keep test-before-submit runs (ADR-0061) out of the dashboard — they aren't real activity.
+    .eq('is_test', false)
     .order('created_at', { ascending: false });
   if (error) {
     console.error('getRunSummariesSince failed:', error.message);
@@ -92,6 +97,8 @@ export async function getMyRunEntries(limit = 50): Promise<MyRunEntry[] | null> 
     .from('task_run')
     .select('id, status, created_at, skill:skill_id(name)')
     .eq('run_by', user.id)
+    // The Doer run-list excludes test-before-submit runs (ADR-0061); they live in the audit trail.
+    .eq('is_test', false)
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) {
