@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import NextLink from 'next/link';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Card from '@mui/material/Card';
@@ -28,21 +29,33 @@ import {
 import { scanSkillText } from '@/lib/domain/skill-injection-scan';
 import { saveSkillDraft } from './builder-actions';
 import type { GovernedSkill, SkillInput } from '@/lib/domain/skill-format';
+import type { DraftSkillForEdit, DraftSkillSummary } from '@/lib/data/skills';
 
 /**
  * Skill builder (Presentation layer, D5). A gallery of starter templates, then a guided step-by-step
  * wizard that authors a GovernedSkill and saves it as a draft. It holds NO logic: archetypes, the step
  * model, completeness validation, and the command-like-text scanner are all pure Domain; the save goes
  * through the saveSkillDraft Service action (ADR-0003). The completeness gate is enforced server-side
- * too — this just surfaces it early. Test-before-submit and editing an existing draft are a later slice.
+ * too — this just surfaces it early. Given an `initialDraft` it opens straight into the wizard to edit
+ * that saved draft (saving replaces it); test-before-submit is a later slice.
  */
 
 type Phase = 'gallery' | 'wizard' | 'saved';
 
-export default function SkillBuilder() {
+export default function SkillBuilder({
+  initialDraft,
+  drafts = [],
+}: {
+  /** When present, the builder opens straight into the wizard editing this saved draft. */
+  initialDraft?: DraftSkillForEdit;
+  /** The author's existing drafts, offered in the gallery as "pick up a draft". */
+  drafts?: DraftSkillSummary[];
+}) {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>('gallery');
-  const [skill, setSkill] = useState<GovernedSkill>(blankSkill());
+  const editing = initialDraft !== undefined;
+  const [phase, setPhase] = useState<Phase>(editing ? 'wizard' : 'gallery');
+  const [skill, setSkill] = useState<GovernedSkill>(initialDraft?.skill ?? blankSkill());
+  const [editingId, setEditingId] = useState<string | undefined>(initialDraft?.id);
   const [stepIndex, setStepIndex] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
@@ -57,6 +70,7 @@ export default function SkillBuilder() {
 
   function start(next: GovernedSkill) {
     setSkill(next);
+    setEditingId(undefined);
     setStepIndex(0);
     setSaveError(null);
     setPhase('wizard');
@@ -65,7 +79,7 @@ export default function SkillBuilder() {
   function save() {
     setSaveError(null);
     startSaving(async () => {
-      const result = await saveSkillDraft(skill);
+      const result = await saveSkillDraft(skill, editingId);
       if (result.status === 'saved') {
         setPhase('saved');
         router.refresh();
@@ -78,7 +92,7 @@ export default function SkillBuilder() {
   }
 
   if (phase === 'gallery') {
-    return <Gallery onPick={start} />;
+    return <Gallery onPick={start} drafts={drafts} />;
   }
 
   if (phase === 'saved') {
@@ -138,10 +152,14 @@ export default function SkillBuilder() {
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
           <Button
-            onClick={() => (stepIndex === 0 ? setPhase('gallery') : setStepIndex((i) => i - 1))}
+            onClick={() => {
+              if (stepIndex > 0) setStepIndex((i) => i - 1);
+              else if (editing) router.push('/skills');
+              else setPhase('gallery');
+            }}
             disabled={isSaving}
           >
-            {stepIndex === 0 ? 'Back to templates' : 'Back'}
+            {stepIndex > 0 ? 'Back' : editing ? 'Cancel' : 'Back to templates'}
           </Button>
           {isLast ? (
             <Button variant="contained" onClick={save} disabled={isSaving || problems.length > 0}>
@@ -158,40 +176,82 @@ export default function SkillBuilder() {
   );
 }
 
-function Gallery({ onPick }: { onPick: (skill: GovernedSkill) => void }) {
+function Gallery({
+  onPick,
+  drafts,
+}: {
+  onPick: (skill: GovernedSkill) => void;
+  drafts: DraftSkillSummary[];
+}) {
   const archetypes = listArchetypes();
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Typography variant="h6" component="h2">
-        Start from a template
-      </Typography>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        {archetypes.map((a) => (
-          <Card key={a.id} variant="outlined">
-            <CardActionArea onClick={() => onPick(a.skill)} sx={{ height: '100%' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {drafts.length > 0 ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Typography variant="h6" component="h2">
+            Pick up a draft
+          </Typography>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+            {drafts.map((d) => (
+              <Card key={d.id} variant="outlined">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box>
+                    <Typography variant="subtitle1" component="h3">
+                      {d.name || 'Untitled draft'}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {d.description || 'No description yet.'}
+                    </Typography>
+                  </Box>
+                  <Box>
+                    <Button
+                      component={NextLink}
+                      href={`/skills/${d.id}/edit`}
+                      size="small"
+                      variant="outlined"
+                    >
+                      Continue editing
+                    </Button>
+                  </Box>
+                </CardContent>
+              </Card>
+            ))}
+          </Box>
+        </Box>
+      ) : null}
+
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Typography variant="h6" component="h2">
+          Start from a template
+        </Typography>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+          {archetypes.map((a) => (
+            <Card key={a.id} variant="outlined">
+              <CardActionArea onClick={() => onPick(a.skill)} sx={{ height: '100%' }}>
+                <CardContent>
+                  <Typography variant="subtitle1" component="h3">
+                    {a.title}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {a.tagline}
+                  </Typography>
+                </CardContent>
+              </CardActionArea>
+            </Card>
+          ))}
+          <Card variant="outlined">
+            <CardActionArea onClick={() => onPick(blankSkill())} sx={{ height: '100%' }}>
               <CardContent>
                 <Typography variant="subtitle1" component="h3">
-                  {a.title}
+                  Create your own
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {a.tagline}
+                  Start from a blank Skill and fill it in step by step.
                 </Typography>
               </CardContent>
             </CardActionArea>
           </Card>
-        ))}
-        <Card variant="outlined">
-          <CardActionArea onClick={() => onPick(blankSkill())} sx={{ height: '100%' }}>
-            <CardContent>
-              <Typography variant="subtitle1" component="h3">
-                Create your own
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Start from a blank Skill and fill it in step by step.
-              </Typography>
-            </CardContent>
-          </CardActionArea>
-        </Card>
+        </Box>
       </Box>
     </Box>
   );
