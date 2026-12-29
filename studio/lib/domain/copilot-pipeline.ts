@@ -154,7 +154,19 @@ export async function runCopilotAssessment(params: {
     taskRunId,
     actor: userId,
     eventType: 'copilot_assessed',
-    payload: { verdict: rec.verdict, tier: rec.tier, status },
+    payload: {
+      verdict: rec.verdict,
+      tier: rec.tier,
+      status,
+      // Per-rule policy-check provenance (ADR-0055 task 6): reuses this audit kind (no new kind —
+      // ADR-0026) and records only ids/counts/booleans — which active-policy rules applied, whether
+      // the check ran, and whether a mandatory rule escalated. Never the rule text or any personal
+      // data (ADR-6 keeps sensitive content out of the log).
+      policyStatus: policyCheck.status,
+      policyEscalated: policyCheck.escalated,
+      appliedRuleIds: policyCheck.applied.map((a) => a.ruleId),
+      uncategorizedCount: policyCheck.uncategorized.length,
+    },
   });
 
   return {

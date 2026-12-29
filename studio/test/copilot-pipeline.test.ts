@@ -220,6 +220,32 @@ describe('per-rule policy check + verdict escalation (ADR-0055 task 4)', () => {
     expect(r.recommendation.policyCheck.escalated).toBe(false);
     expect(r.status).toBe('completed');
   });
+
+  it('records per-rule-check provenance on the copilot_assessed audit event — ids/counts only, no rule text (ADR-0055 task 6)', async () => {
+    vi.mocked(getActivePolicyRules).mockResolvedValue(
+      withRules([
+        policyRule({ id: 'applied-1', needsReview: true }),
+        policyRule({ id: 'unchk-1', category: 'brand-voice', ruleText: 'Match our brand voice.' }),
+      ]),
+    );
+    await run(CLEAN, OUTPUT);
+    const assessed = vi
+      .mocked(writeAuditEvent)
+      .mock.calls.map((c) => c[0])
+      .find((e) => e.eventType === 'copilot_assessed');
+    expect(assessed).toBeDefined();
+    expect(assessed?.payload).toMatchObject({
+      status: 'needs_review',
+      policyStatus: 'checked',
+      policyEscalated: true,
+      appliedRuleIds: ['applied-1'],
+      uncategorizedCount: 1,
+    });
+    // The audit log carries ids/counts only — never the rule text.
+    const logged = JSON.stringify(assessed?.payload);
+    expect(logged).not.toContain('brand voice');
+    expect(logged).not.toContain('Label AI-assisted');
+  });
 });
 
 describe('removedNotice', () => {
