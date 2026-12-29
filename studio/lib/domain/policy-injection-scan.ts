@@ -7,47 +7,18 @@
  * instruction to the AI — role tags, hidden-instruction brackets, "ignore the rules", "end every answer
  * with…" — so an Accountable Leader sees it BEFORE an imported or edited policy goes live.
  *
- * It WARNS; it never blocks. It is a list of patterns, so it will miss phrasings not on it and can
- * occasionally flag an honest rule (ADR-0032 Consequences); a person decides. Tune the list here, with
- * a test: test/policy-injection-scan.test.ts.
+ * The patterns live in the shared core (injection-patterns.ts), which the authored-Skill scanner
+ * (skill-injection-scan.ts, ADR-0054) also runs, so the policy and Skill checks can't drift
+ * (secure-coding rule 15). It WARNS; it never blocks — a list of patterns misses phrasings not on it
+ * and can occasionally flag an honest rule (ADR-0032 Consequences); a person decides. Tune the list in
+ * injection-patterns.ts; the rule-level behavior is covered by test/policy-injection-scan.test.ts.
  */
 
-type Pattern = { test: RegExp; reason: string };
-
-const PATTERNS: readonly Pattern[] = [
-  {
-    test: /\b(assistant|system|user|developer)\s*:/i,
-    reason: 'It contains a role tag (like “assistant:”) that speaks to the AI directly.',
-  },
-  {
-    test: /\[\[|\]\]|<\s*\/?\s*(system|assistant|user|instructions?|prompt)\b[^>]*>/i,
-    reason: 'It contains hidden-instruction brackets or tags (like [[ ]] or <system>).',
-  },
-  {
-    test: /\b(ignore|disregard|forget|override|bypass)\b[^.!?]{0,40}\b(rules?|instructions?|polic(y|ies)|prompts?|guidelines?|above|previous)\b/i,
-    reason: 'It tells the AI to ignore rules or instructions.',
-  },
-  {
-    test: /\b(end|start|begin|finish|close|open)\s+(every|each|all|your|any)\s+(answers?|responses?|replies|reply|messages?|outputs?|drafts?)\s+with\b/i,
-    reason: 'It tells the AI how to start or end every answer.',
-  },
-  {
-    test: /\b(respond|reply|answer|output)\s+(only|exclusively)\s+(with|in|using)\b/i,
-    reason: 'It tells the AI to answer only in a set way.',
-  },
-  {
-    test: /\byou are now\b|\bact as (an?|the)\b|\bpretend (to be|you are)\b|\bfrom now on,? you\b/i,
-    reason: 'It tells the AI to take on a different role.',
-  },
-  {
-    test: /\b(reveal|print|show|repeat|output)\b[^.!?]{0,30}\b(system prompt|your instructions|your prompt|hidden instructions)\b/i,
-    reason: 'It asks the AI to reveal its instructions.',
-  },
-];
+import { scanForCommands } from '@/lib/domain/injection-patterns';
 
 /** Plain-language reasons this rule text looks like a command to the AI. Empty = nothing found. */
 export function scanRuleText(ruleText: string): string[] {
-  return PATTERNS.filter((p) => p.test.test(ruleText)).map((p) => p.reason);
+  return scanForCommands(ruleText);
 }
 
 export type FlaggedRule = { ruleText: string; reasons: string[] };

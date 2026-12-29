@@ -6,6 +6,7 @@ import {
   toCitations,
   buildGroundingBlock,
   buildGroundingContext,
+  runtimeCategories,
 } from './graph-grounding';
 import type { GroundedRule } from '@/lib/data/graph-grounding';
 
@@ -129,5 +130,15 @@ describe('buildGroundingContext', () => {
     expect(ctx.grounded).toBe(false);
     expect(ctx.promptBlock).toBe('');
     expect(ctx.citations).toEqual([]);
+  });
+});
+
+describe('runtimeCategories', () => {
+  it('activates data-protection when the input carries personal data', () => {
+    expect(runtimeCategories(true)).toEqual(['data-protection']);
+  });
+
+  it('is empty when the input has no personal data', () => {
+    expect(runtimeCategories(false)).toEqual([]);
   });
 });

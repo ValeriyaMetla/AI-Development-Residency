@@ -101,6 +101,7 @@ vi.mock('@/lib/data/runs', () => ({
   writeAuditEvent: vi.fn(),
 }));
 vi.mock('@/lib/data/skills', () => ({ getSkillDefinitionByKey: vi.fn() }));
+vi.mock('@/lib/data/graph-grounding', () => ({ getSkillGrounding: vi.fn() }));
 // Accept-a-suggestion path (ADR-0025): the surfaced suggestion and the decision write are edges here;
 // the publish + next-run read go through the real code and the in-memory policy store.
 vi.mock('@/lib/domain/rule-suggestion-service', () => ({ getRuleSuggestions: vi.fn() }));
@@ -109,6 +110,7 @@ vi.mock('@/lib/data/suggestions', () => ({ recordSuggestionDecision: vi.fn(async
 import { draftWithClaude } from '@/lib/data/claude';
 import { getSkillByKey, createTaskRun } from '@/lib/data/runs';
 import { getSkillDefinitionByKey } from '@/lib/data/skills';
+import { getSkillGrounding } from '@/lib/data/graph-grounding';
 import {
   createPolicy,
   insertPolicyRules,
@@ -205,8 +207,21 @@ beforeEach(() => {
     key: 'draft_thank_you',
     instructions: 'You help a small nonprofit write a short, warm, sincere thank-you note.',
     doneCriteria: 'The note must sound warm, sincere, and personal.',
+    mustNeverHappen: [],
     categoryHints: ['data-protection', 'human-oversight', 'transparency-provenance'],
   });
+  // Grounding is a Data-Source edge here; default to a grounded, baseline, no-gate floor so these
+  // policy-propagation runs proceed. The grounding-specific behavior lives in pipeline.test.ts.
+  vi.mocked(getSkillGrounding).mockResolvedValue([
+    {
+      ruleCode: 'nist-grounding',
+      category: 'accuracy-grounding',
+      riskTier: 'all',
+      elevated: false,
+      citation: 'NIST AI RMF',
+      standardName: 'nist_ai_rmf',
+    },
+  ]);
   vi.mocked(createTaskRun).mockImplementation(async () => `run-${++runSeq}`);
   vi.mocked(draftWithClaude).mockImplementation(async (system: string) => {
     if (system.includes('Challenger')) {

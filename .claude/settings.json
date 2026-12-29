@@ -21,6 +21,28 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/scripts/routing-reminder.sh\" 2>/dev/null || true",
+            "statusMessage": "Injecting routing-check reminder"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/scripts/check-skill-receipt.sh\" 2>/dev/null || true",
+            "statusMessage": "Checking for skill receipt"
+          }
+        ]
+      }
     ]
   }
 }

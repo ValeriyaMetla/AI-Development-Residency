@@ -34,6 +34,7 @@ import {
   mapPolicyRuleRow,
   mapPolicySeedResponseRow,
   getActivePolicy,
+  getActivePolicyRules,
   getPolicyRules,
   getPolicyRulesOrNull,
   createPolicy,
@@ -175,6 +176,45 @@ describe('getPolicyRulesOrNull (failed read is NOT an empty policy)', () => {
   it('returns null on error, so callers can tell "couldn\'t load" from "no rules"', async () => {
     mockResult.mockResolvedValue({ data: null, error: { message: 'boom' } });
     expect(await getPolicyRulesOrNull('p1')).toBeNull();
+  });
+});
+
+describe('getActivePolicyRules (per-rule check source, ADR-0055 fail-closed)', () => {
+  it('kind "none" when no policy is active (one read, no rules query)', async () => {
+    mockResult.mockResolvedValueOnce({ data: null, error: null });
+    expect(await getActivePolicyRules('org1')).toEqual({ kind: 'none' });
+  });
+
+  it('kind "rules" carrying the active policy and its rules on success', async () => {
+    mockResult
+      .mockResolvedValueOnce({ data: policyRow, error: null })
+      .mockResolvedValueOnce({ data: [ruleRow], error: null });
+    expect(await getActivePolicyRules('org1')).toEqual({
+      kind: 'rules',
+      policy: mapPolicyRow(policyRow),
+      rules: [mapPolicyRuleRow(ruleRow)],
+    });
+  });
+
+  it('kind "rules" with [] for an active policy that genuinely has no rules', async () => {
+    mockResult
+      .mockResolvedValueOnce({ data: policyRow, error: null })
+      .mockResolvedValueOnce({ data: [], error: null });
+    expect(await getActivePolicyRules('org1')).toEqual({
+      kind: 'rules',
+      policy: mapPolicyRow(policyRow),
+      rules: [],
+    });
+  });
+
+  it('kind "unavailable" when the policy exists but its rules read fails — NOT treated as empty', async () => {
+    mockResult
+      .mockResolvedValueOnce({ data: policyRow, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+    expect(await getActivePolicyRules('org1')).toEqual({
+      kind: 'unavailable',
+      policy: mapPolicyRow(policyRow),
+    });
   });
 });
 

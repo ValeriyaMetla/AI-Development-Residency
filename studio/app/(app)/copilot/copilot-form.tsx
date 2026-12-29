@@ -12,6 +12,7 @@ import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
+import Collapse from '@mui/material/Collapse';
 import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
@@ -25,6 +26,8 @@ import {
 } from '@/lib/domain/copilot';
 import { COPILOT_QUESTIONS, NONE_APPLY_ERROR, NONE_APPLY_LABEL } from './copilot-questions';
 import type { CopilotAssessmentResult } from '@/lib/domain/copilot-pipeline';
+import type { Citation } from '@/lib/domain/copilot-grounding';
+import type { PolicyCheckResult } from '@/lib/domain/copilot-policy-check';
 import { VERDICT_TITLES } from '@/lib/domain/copilot-review';
 
 // Titles are shared with the Human Review screen (`VERDICT_TITLES`), so both say the same words.
@@ -202,14 +205,23 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
         )}
       </Box>
 
-      {/* What the advice is grounded in — moved up near the top where it's seen (card CP-3). Honest
-          wording for today: the verdict is grounded in the standards engine, and the org policy where
-          it applies — NOT a per-rule policy check (that claim lands with the Wave-2 grounding fix). */}
+      {/* What the advice is grounded in (card CP-3). Honest per the per-rule check status (ADR-0055):
+          'unavailable' says the policy was NOT checked rather than reading as "all clear". The block
+          below names which rules applied and which couldn't be individually checked (task 5). */}
       <Typography variant="caption" color="text.secondary">
-        {r.policyApplied
-          ? 'Grounded in recognized AI standards and your organization’s policy.'
-          : 'Grounded in recognized AI standards (you haven’t set an org policy yet).'}
+        {r.policyCheck.status === 'checked' ? (
+          'Grounded in recognized AI standards and your organization’s policy.'
+        ) : r.policyCheck.status === 'unavailable' ? (
+          <>
+            Grounded in recognized AI standards. Your organization’s policy couldn’t be checked just
+            now — treat this as <strong>unverified against your policy</strong>.
+          </>
+        ) : (
+          'Grounded in recognized AI standards (you haven’t set an org policy yet).'
+        )}
       </Typography>
+
+      <PolicyCheckBlock policyCheck={r.policyCheck} />
 
       {r.saferWay && (
         <Box>
@@ -247,22 +259,16 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
           {r.reasons.map((reason) => (
             <Box key={reason.signalKey}>
               <Typography variant="body2">{reason.plainText}</Typography>
-              {reason.citations.map((c) => (
-                <Typography
-                  key={c.code}
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ display: 'block' }}
-                >
-                  Source: {c.text}
-                </Typography>
-              ))}
+              <StandardCitations citations={reason.citations} idBase={reason.signalKey} />
             </Box>
           ))}
           <Divider />
-          <Typography variant="caption" color="text.secondary">
-            These always apply: {r.baselineRules.map((c) => c.text).join('; ')}.
-          </Typography>
+          <Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+              These always apply:
+            </Typography>
+            <StandardCitations citations={r.baselineRules} idBase="baseline" />
+          </Box>
         </AccordionDetails>
       </Accordion>
 
@@ -272,6 +278,162 @@ function Result({ result }: { result: CopilotAssessmentResult }) {
       <Typography variant="caption" color="text.secondary">
         AI-assisted — a person decides.
       </Typography>
+    </Box>
+  );
+}
+
+/**
+ * The per-rule policy disclosure (ADR-0055 task 5). HONEST about what was checked: it names the
+ * active-policy rules that APPLY to this request, flags the ones that forced a human review, and
+ * lists the rules that couldn't be individually checked (not tied to a risk signal) so they are
+ * never silently dropped. Rendered only when the policy was actually checked AND there is something
+ * to say; the 'none' / 'unavailable' states are already stated in the grounding caption above.
+ * Presentation only — it reads `policyCheck` (decided in the Domain layer) and renders, no logic.
+ * Accessibility: real <ul>/<li> lists; "Required" is a word, never colour alone; org rule text is
+ * rendered by React (auto-escaped). Flagged for a manual keyboard + screen-reader pass before done.
+ */
+function PolicyCheckBlock({ policyCheck }: { policyCheck: PolicyCheckResult }) {
+  const { status, applied, uncategorized, escalated } = policyCheck;
+  if (status !== 'checked' || (applied.length === 0 && uncategorized.length === 0)) return null;
+
+  return (
+    <Box>
+      <Typography variant="subtitle2" gutterBottom>
+        Your organization’s policy
+      </Typography>
+
+      {applied.length > 0 && (
+        <>
+          <Typography variant="body2" sx={{ mb: 0.5 }}>
+            These policy rules apply here:
+          </Typography>
+          <Box component="ul" sx={{ mt: 0, mb: 0, pl: 3 }}>
+            {applied.map((rule) => (
+              <Box component="li" key={rule.ruleId} sx={{ mb: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, flexWrap: 'wrap' }}>
+                  <Typography variant="body2" component="span">
+                    {rule.ruleText}
+                  </Typography>
+                  {rule.mandatory && (
+                    <Chip label="Required" size="small" color="warning" variant="outlined" />
+                  )}
+                </Box>
+                {rule.citation && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {rule.citation}
+                  </Typography>
+                )}
+              </Box>
+            ))}
+          </Box>
+          {escalated && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              A required policy rule applies, so a person must review this before it’s used.
+            </Typography>
+          )}
+        </>
+      )}
+
+      {uncategorized.length > 0 && (
+        <Box sx={{ mt: applied.length > 0 ? 1.5 : 0 }}>
+          <Typography variant="body2" sx={{ mb: 0.5 }}>
+            These policy rules couldn’t be individually checked here (they aren’t tied to a risk
+            signal) — review them yourself:
+          </Typography>
+          <Box component="ul" sx={{ mt: 0, mb: 0, pl: 3 }}>
+            {uncategorized.map((rule) => (
+              <Box component="li" key={rule.ruleId} sx={{ mb: 0.5 }}>
+                <Typography variant="body2" component="span">
+                  {rule.ruleText}
+                </Typography>
+                {rule.citation && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {rule.citation}
+                  </Typography>
+                )}
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+/**
+ * Display metadata for a citation — the recognized-standard *family* it belongs to, named and
+ * colour-coded so a non-expert can see at a glance which frameworks back the advice (card
+ * "standards easier to read"). This is a PRESENTATION concern derived from the citation's
+ * code/source — not business logic (the verdict and the citations themselves are decided in the
+ * Domain layer). If the standards catalog later exposes a display name/family, move this there.
+ */
+function citationFamily(c: Citation): {
+  name: string;
+  color: 'info' | 'secondary' | 'success' | 'primary' | 'default';
+} {
+  if (c.source === 'policy') return { name: 'Your policy', color: 'primary' };
+  if (c.code.startsWith('euaiact-')) return { name: 'EU AI Act', color: 'info' };
+  if (c.code.startsWith('nist-')) return { name: 'NIST AI RMF', color: 'secondary' };
+  if (c.code.startsWith('iso42001-')) return { name: 'ISO/IEC 42001', color: 'success' };
+  return { name: 'Standard', color: 'default' };
+}
+
+/**
+ * The recognized standards behind a reason, as colour-coded, named chips that EXPAND to the full
+ * citation text on click (progressive disclosure — card "names, colour codes, more interactive").
+ * Accessibility: colour is always paired with the standard NAME on the chip (never colour alone);
+ * filled chips use MUI contrastText (≥ 4.5:1); each chip is a focusable button with aria-expanded +
+ * aria-controls pointing at its collapsible text panel (kept mounted so the id always resolves).
+ * The caret is decorative (aria-hidden); state is conveyed to screen readers by aria-expanded.
+ * Flagged for a manual keyboard + screen-reader pass before "done" (custom disclosure widget).
+ */
+function StandardCitations({ citations, idBase }: { citations: Citation[]; idBase: string }) {
+  const [openCodes, setOpenCodes] = useState<string[]>([]);
+  if (citations.length === 0) return null;
+  const toggle = (code: string) =>
+    setOpenCodes((o) => (o.includes(code) ? o.filter((x) => x !== code) : [...o, code]));
+
+  return (
+    <Box sx={{ mt: 0.5 }}>
+      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+        {citations.map((c) => {
+          const fam = citationFamily(c);
+          const open = openCodes.includes(c.code);
+          return (
+            <Chip
+              key={c.code}
+              color={fam.color}
+              size="small"
+              onClick={() => toggle(c.code)}
+              aria-expanded={open}
+              aria-controls={`cite-${idBase}-${c.code}`}
+              label={
+                <Box
+                  component="span"
+                  sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+                >
+                  {fam.name}
+                  <Box component="span" aria-hidden sx={{ fontSize: '0.7rem' }}>
+                    {open ? '▾' : '▸'}
+                  </Box>
+                </Box>
+              }
+            />
+          );
+        })}
+      </Box>
+      {citations.map((c) => (
+        <Collapse key={c.code} in={openCodes.includes(c.code)}>
+          <Typography
+            id={`cite-${idBase}-${c.code}`}
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', pl: 0.5, mt: 0.5 }}
+          >
+            {c.text}
+          </Typography>
+        </Collapse>
+      ))}
     </Box>
   );
 }

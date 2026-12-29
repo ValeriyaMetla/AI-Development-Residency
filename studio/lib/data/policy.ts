@@ -185,6 +185,29 @@ export async function getPolicyRules(policyId: string): Promise<PolicyRule[]> {
   return (await getPolicyRulesOrNull(policyId)) ?? [];
 }
 
+/**
+ * The active policy's rules for the Co-Pilot per-rule check (ADR-0055), read FAIL-CLOSED as a unit.
+ * Three outcomes the honest disclosure must tell apart:
+ *   - `rules`       — an active policy and a definitive rules read (rules may be [] = genuinely none)
+ *   - `none`        — no active policy in force (or it could not be read): baseline standards only
+ *   - `unavailable` — an active policy exists but its rules could not be read ("couldn't check your rules")
+ * Never throws; never lets a failed rules read masquerade as "no rules" (ADR-0055). `getActivePolicy`
+ * collapses "absent" and "read error" into null, so both land in `none` — safe, because both disclose as
+ * baseline-only and neither claims a per-rule check ran.
+ */
+export type ActivePolicyRulesResult =
+  | { kind: 'rules'; policy: Policy; rules: PolicyRule[] }
+  | { kind: 'none' }
+  | { kind: 'unavailable'; policy: Policy };
+
+export async function getActivePolicyRules(orgId: string): Promise<ActivePolicyRulesResult> {
+  const policy = await getActivePolicy(orgId);
+  if (!policy) return { kind: 'none' };
+  const rules = await getPolicyRulesOrNull(policy.id);
+  if (rules === null) return { kind: 'unavailable', policy };
+  return { kind: 'rules', policy, rules };
+}
+
 // --- Writes ----------------------------------------------------------------
 
 /** Insert a policy (defaults to draft). Returns the new id, or null on error. */
