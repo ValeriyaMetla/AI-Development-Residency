@@ -1,12 +1,31 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { parseOrgIdFromMcpPath, loadMcpOAuthConfig, verifyMcpAccessToken } from './verify-token';
 
 /**
- * Invariants for the MCP server's OAuth 2.1 resource-server verification (ADR-0051 §6/§7).
- * The rule this must never silently break: the Wave-1 server fails CLOSED — no token is accepted
- * until the Authorization Server is configured — and the org is taken from the request path only to
- * bind the token to it, never to trust it. Pure logic; no network, no model, no gateway import.
+ * Invariants for the MCP server's OAuth 2.1 resource-server verification (ADR-0051 §6 / ADR-0059).
+ * The rule this must never silently break: the server FAILS CLOSED — no token is accepted unless MCP
+ * serving is enabled (the config seam is set), the bearer is a valid Supabase-Auth JWT, AND the
+ * authenticated user belongs to the org in the request path. The org is bound by the user's own
+ * profile, never trusted from the path. Pure logic + a mocked Supabase client; no real network/model.
  */
+
+// Mock the token-scoped Supabase client the verifier builds, so these stay pure unit tests.
+const { getUserMock, maybeSingleMock, createClientWithTokenMock } = vi.hoisted(() => {
+  const getUserMock = vi.fn();
+  const maybeSingleMock = vi.fn();
+  const selectMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
+  const fromMock = vi.fn(() => ({ select: selectMock }));
+  const createClientWithTokenMock = vi.fn(() => ({
+    auth: { getUser: getUserMock },
+    from: fromMock,
+  }));
+  return { getUserMock, maybeSingleMock, createClientWithTokenMock };
+});
+
+vi.mock('@/lib/data/supabase/server', () => ({
+  createClientWithToken: createClientWithTokenMock,
+}));
+
 describe('parseOrgIdFromMcpPath', () => {
   it('extracts the org segment from a bare MCP path', () => {
     expect(parseOrgIdFromMcpPath('/api/mcp/org_123')).toBe('org_123');
@@ -38,7 +57,7 @@ describe('loadMcpOAuthConfig', () => {
     MCP_OAUTH_AUDIENCE_PREFIX: 'https://mcp.example.com/api/mcp/',
   };
 
-  it('returns null when no OAuth env is set (Wave-1 default, fails closed)', () => {
+  it('returns null when no OAuth env is set (fails closed — serving disabled)', () => {
     expect(loadMcpOAuthConfig({})).toBeNull();
   });
 
@@ -55,28 +74,61 @@ describe('loadMcpOAuthConfig', () => {
   });
 });
 
-describe('verifyMcpAccessToken (Wave-1 fails closed)', () => {
+describe('verifyMcpAccessToken (Wave 2 — Supabase-JWT + org binding, ADR-0059)', () => {
   const config = {
     issuer: 'https://auth.example.com',
     jwksUrl: 'https://auth.example.com/.well-known/jwks.json',
     audienceFor: (orgId: string) => `https://mcp.example.com/api/mcp/${orgId}`,
   };
 
-  it('rejects a missing token', async () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects a missing token (fails closed, no client built)', async () => {
     expect(await verifyMcpAccessToken('', 'org_123', config)).toBeNull();
+    expect(createClientWithTokenMock).not.toHaveBeenCalled();
   });
 
-  it('rejects a missing org', async () => {
+  it('rejects a missing org (fails closed, no client built)', async () => {
     expect(await verifyMcpAccessToken('a.b.c', '', config)).toBeNull();
+    expect(createClientWithTokenMock).not.toHaveBeenCalled();
   });
 
-  it('rejects when no Authorization Server is configured', async () => {
+  it('rejects when serving is disabled (config seam unset), without validating', async () => {
     expect(await verifyMcpAccessToken('a.b.c', 'org_123', null)).toBeNull();
+    expect(createClientWithTokenMock).not.toHaveBeenCalled();
   });
 
-  it('rejects every token in Wave 1, even with config present (no AS wired yet)', async () => {
-    // Deliberate: the verification body is not implemented until Wave 2, so the server must serve
-    // no caller. If this ever returns non-null before Wave 2 lands, the endpoint is open — fail.
+  it('rejects an invalid token and never reads the profile', async () => {
+    getUserMock.mockResolvedValue({ data: { user: null }, error: { message: 'bad jwt' } });
     expect(await verifyMcpAccessToken('a.b.c', 'org_123', config)).toBeNull();
+    expect(maybeSingleMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects when the user belongs to a DIFFERENT org than the path (cross-org, fails closed)', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    maybeSingleMock.mockResolvedValue({ data: { org_id: 'org_OTHER' }, error: null });
+    expect(await verifyMcpAccessToken('a.b.c', 'org_123', config)).toBeNull();
+  });
+
+  it('rejects when the user has no profile row', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    maybeSingleMock.mockResolvedValue({ data: null, error: null });
+    expect(await verifyMcpAccessToken('a.b.c', 'org_123', config)).toBeNull();
+  });
+
+  it('accepts a valid token whose user belongs to the path org, returning the run-by identity', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    maybeSingleMock.mockResolvedValue({ data: { org_id: 'org_123' }, error: null });
+    const result = await verifyMcpAccessToken('a.b.c', 'org_123', config);
+    expect(result).toEqual({
+      orgId: 'org_123',
+      userId: 'user-1',
+      clientId: 'user-1',
+      scopes: [],
+    });
+    // The token-scoped client was built from the bearer (so reads run under the user's RLS).
+    expect(createClientWithTokenMock).toHaveBeenCalledWith('a.b.c');
   });
 });
