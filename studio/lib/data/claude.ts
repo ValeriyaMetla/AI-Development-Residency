@@ -19,7 +19,7 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
  * the default — OpenRouter namespaces models (e.g. "anthropic/claude-sonnet-5.5") and the suffix
  * can vary; a wrong slug is a one-line env fix, not a redeploy of this file.
  */
-const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.5';
+export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.5';
 function modelSlug(): string {
   return process.env.OPENROUTER_MODEL?.trim() || DEFAULT_MODEL;
 }
