@@ -59,6 +59,8 @@ function one<T>(rel: T | T[] | null | undefined): T | null {
 type RawTaskRun = {
   status: string;
   skill: { name: string } | { name: string }[] | null;
+  // An authored-Skill run (ADR-0061) carries its name here instead (skill_id is null then).
+  skill_definition: { name: string } | { name: string }[] | null;
   policy: { name: string; created_at: string } | { name: string; created_at: string }[] | null;
   task_output: { edited_by: string | null }[] | null;
 };
@@ -76,10 +78,12 @@ type RawEvent = {
 function runContext(raw: RawTaskRun | null): TrailRunContext | null {
   if (!raw) return null;
   const skill = one(raw.skill);
+  // An authored-Skill run (ADR-0061) has skill_id null and names its Skill via skill_definition.
+  const skillDefinition = one(raw.skill_definition);
   const policy = one(raw.policy);
   const outputs = raw.task_output ?? [];
   return {
-    skillName: skill?.name ?? null,
+    skillName: skill?.name ?? skillDefinition?.name ?? null,
     policy: policy ? { name: policy.name, effectiveAt: policy.created_at } : null,
     edited: outputs.some((o) => o.edited_by != null),
   };
@@ -101,7 +105,7 @@ export async function getAuditTrail(limit = TRAIL_PAGE_SIZE): Promise<TrailPage 
     .select(
       // Allow-listed fields ONLY — never input_summary, draft, note text or rule text (ADR-6).
       'id, event_type, created_at, actor, task_run_id, payload, ' +
-        'task_run:task_run_id(status, skill:skill_id(name), policy:policy_id(name, created_at), task_output(edited_by))',
+        'task_run:task_run_id(status, skill:skill_id(name), skill_definition:skill_definition_id(name), policy:policy_id(name, created_at), task_output(edited_by))',
       { count: 'exact' },
     )
     .order('created_at', { ascending: false })

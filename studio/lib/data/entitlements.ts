@@ -56,7 +56,9 @@ export async function countOrgRunsThisMonth(now: Date = new Date()): Promise<num
   const { count, error } = await supabase
     .from('task_run')
     .select('id', { count: 'exact', head: true })
-    .gte('created_at', monthStart(now).toISOString());
+    .gte('created_at', monthStart(now).toISOString())
+    // A test-before-submit run (ADR-0061) is logged but must not consume the org's paid run cap.
+    .eq('is_test', false);
   if (error) {
     console.error('countOrgRunsThisMonth failed:', error.message);
     return null;
