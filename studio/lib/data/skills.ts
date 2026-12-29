@@ -127,3 +127,118 @@ export async function saveSkillDefinition(
   }
   return (data as string) ?? null;
 }
+
+/** A draft Skill the author can reopen in the builder — just enough to list and pick one. */
+export type DraftSkillSummary = { id: string; name: string; description: string };
+
+/** A saved draft reassembled into the full GovernedSkill the builder edits, plus its row id. */
+export type DraftSkillForEdit = { id: string; skill: GovernedSkill };
+
+type DraftParentRow = {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  purpose: string;
+  instructions: string;
+  grounding_rule: string;
+  done_criteria: string;
+  voice_length: string | null;
+  must_never_happen: string[] | null;
+  category_hints: string[] | null;
+};
+
+/**
+ * The caller's own DRAFT Skills, newest first, for the builder's "reopen a draft" list. RLS scopes
+ * this to the caller's org, and the status filter keeps it to drafts only (system Skills are active,
+ * so they never appear). Returns [] on error — the list simply shows nothing, never a half-state.
+ */
+export async function listDraftSkills(): Promise<DraftSkillSummary[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('skill_definition')
+    .select('id, name, description')
+    .eq('status', 'draft')
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('listDraftSkills failed:', error.message);
+    return [];
+  }
+  return ((data ?? []) as DraftSkillSummary[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    description: r.description,
+  }));
+}
+
+/**
+ * Reassemble a saved DRAFT into the full GovernedSkill the builder edits, from the parent row plus its
+ * three child tables (inputs, files, sections) in their stored order. RLS scopes the read to the
+ * caller's org, and the status filter means only a draft can be reopened — an active or approved Skill
+ * is immutable from the builder (ADR-0050/0056). Returns null when there is no such draft, or on any
+ * read error, so the caller fails safe rather than editing a half-reconstructed Skill.
+ */
+export async function getDraftSkillForEdit(id: string): Promise<DraftSkillForEdit | null> {
+  const supabase = await createClient();
+  const { data: parent, error } = await supabase
+    .from('skill_definition')
+    .select(
+      'id, name, description, version, purpose, instructions, grounding_rule, done_criteria, voice_length, must_never_happen, category_hints',
+    )
+    .eq('id', id)
+    .eq('status', 'draft')
+    .maybeSingle();
+  if (error) {
+    console.error('getDraftSkillForEdit failed:', error.message);
+    return null;
+  }
+  if (!parent) return null;
+  const row = parent as DraftParentRow;
+
+  const [inputsRes, filesRes, sectionsRes] = await Promise.all([
+    supabase
+      .from('skill_input')
+      .select('input_key, label, required, position')
+      .eq('skill_definition_id', id)
+      .order('position', { ascending: true }),
+    supabase
+      .from('skill_file')
+      .select('filename, role, position')
+      .eq('skill_definition_id', id)
+      .order('position', { ascending: true }),
+    supabase
+      .from('skill_section')
+      .select('title, position')
+      .eq('skill_definition_id', id)
+      .order('position', { ascending: true }),
+  ]);
+  // A child read error means we can't faithfully rebuild the Skill — fail safe, don't edit a partial.
+  if (inputsRes.error || filesRes.error || sectionsRes.error) {
+    console.error('getDraftSkillForEdit child read failed');
+    return null;
+  }
+  const inputs = (inputsRes.data ?? []) as {
+    input_key: string;
+    label: string;
+    required: boolean;
+  }[];
+  const files = (filesRes.data ?? []) as { filename: string; role: string }[];
+  const sections = (sectionsRes.data ?? []) as { title: string }[];
+
+  const skill: GovernedSkill = {
+    name: row.name,
+    description: row.description,
+    version: row.version,
+    bundle: files.map((f) => ({ filename: f.filename, role: f.role })),
+    purpose: row.purpose,
+    instructions: row.instructions,
+    inputs: inputs.map((i) => ({ key: i.input_key, label: i.label, required: i.required })),
+    groundingRule: row.grounding_rule,
+    doneCriteria: row.done_criteria,
+    requiredSections: sections.map((s) => s.title),
+    voiceLength: row.voice_length ?? '',
+    mustNeverHappen: row.must_never_happen ?? [],
+    categoryHints: row.category_hints ?? [],
+  };
+  return { id: row.id, skill };
+}
